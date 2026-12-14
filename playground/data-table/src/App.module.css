@@ -1,0 +1,223 @@
+/*---------------------------------------------------------------------------------------------
+ * Copyright (c) Bentley Systems, Incorporated. All rights reserved.
+ * See LICENSE.md in the project root for license terms and full copyright notice.
+ *--------------------------------------------------------------------------------------------*/
+:root {
+	--nav-size: 4rem;
+
+	/* Keeps focused controls clear of the fixed bottom bar. */
+	scroll-padding-block-end: calc(var(--nav-size) + 1rem);
+
+	/* As on the docs site: a darker page, with examples on a lighter surface. */
+	background-color: var(--stratakit-color-bg-page-depth);
+}
+
+.page {
+	max-inline-size: 100rem;
+	margin-inline: auto;
+	padding: var(--stratakit-space-1000) clamp(1rem, 4vw, 2.5rem);
+	padding-block-end: calc(var(--nav-size) + var(--stratakit-space-1000));
+	outline: none;
+}
+
+.nav {
+	position: fixed;
+	z-index: 1;
+	inset-inline: 0;
+	inset-block-end: 0;
+	display: grid;
+	align-content: center;
+	min-block-size: var(--nav-size);
+	background-color: var(--stratakit-color-bg-page-base);
+	border-block-start: 1px solid var(--stratakit-color-border-neutral-muted);
+}
+
+.pageHeader {
+	display: grid;
+	gap: var(--stratakit-space-200);
+	margin-block-end: var(--stratakit-space-800);
+	padding-block-end: var(--stratakit-space-600);
+	border-block-end: 1px solid var(--stratakit-color-border-neutral-muted);
+}
+
+.heading {
+	font-weight: 600;
+}
+
+.prose {
+	max-inline-size: 45rem;
+	color: var(--stratakit-color-text-neutral-secondary);
+}
+
+.questionHeader {
+	display: grid;
+	gap: var(--stratakit-space-100);
+}
+
+.question {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr); /* Lets wide tables scroll inside. */
+	gap: var(--stratakit-space-400);
+
+	&:not(:last-child) {
+		margin-block-end: calc(2 * var(--stratakit-space-800));
+	}
+}
+
+.options {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr));
+	gap: var(--stratakit-space-800) var(--stratakit-space-600);
+}
+
+/* Title, text and table share rows, so the tables line up for comparison. */
+.option {
+	display: grid;
+	grid-template-rows: subgrid;
+	grid-row: span 3;
+	gap: var(--stratakit-space-100);
+	align-content: start;
+	min-inline-size: 0;
+
+	> :last-child {
+		grid-row: 3;
+		align-self: start;
+		min-inline-size: 0;
+		margin-block-start: var(--stratakit-space-200);
+	}
+}
+
+.optionTitle {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--stratakit-space-200);
+}
+
+.frame {
+	padding: var(--stratakit-space-400);
+	background-color: var(--stratakit-color-bg-page-base);
+	border: 1px solid var(--stratakit-color-border-neutral-muted);
+	border-radius: var(--stratakit-radius-md);
+}
+
+/* Keeps the sort icon and number on the label's line. */
+.headerCell {
+	white-space: nowrap;
+}
+
+.header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--stratakit-space-200);
+	/* DataGrid's toolbar height. Fits the Sort button, so rows line up across options. */
+	min-block-size: 3.25rem;
+	padding-inline-start: var(--stratakit-space-400);
+	border-block-end: 1px solid var(--stratakit-color-border-neutral-muted);
+}
+
+/* Matches DataGrid's toolbar label. */
+.caption {
+	margin: 0;
+	color: var(--stratakit-color-text-neutral-primary);
+	font-weight: 500;
+}
+
+/* The same title bar, for a native caption. */
+.tableCaption {
+	padding-block-end: calc(var(--stratakit-space-400) - 1px); /* Makes room for the border. */
+	color: var(--stratakit-color-text-neutral-primary);
+	font-weight: 500;
+	border-block-end: 1px solid var(--stratakit-color-border-neutral-muted);
+}
+
+.count {
+	margin: 0;
+	color: var(--stratakit-color-text-neutral-secondary);
+	padding-block-start: var(--stratakit-space-400);
+	padding-inline: var(--stratakit-space-400);
+}
+
+.name {
+	display: flex;
+	align-items: center;
+	gap: var(--stratakit-space-100);
+	padding-inline-start: calc(var(--depth) * var(--indent));
+}
+
+/* Holds the expander. Stays empty on rows with no sub-rows, so names line up. */
+.expander {
+	display: grid;
+	flex-shrink: 0;
+	place-items: center;
+	inline-size: 1.5rem;
+}
+
+.number {
+	font-variant-numeric: tabular-nums;
+}
+
+/* StrataKit only spaces the sort icon from the label in end-aligned cells. */
+.sortLabelStart {
+	gap: var(--stratakit-space-100);
+}
+
+.sortIndex {
+	font-variant-numeric: tabular-nums;
+}
+
+.sortIndexBefore {
+	margin-inline-end: var(--stratakit-space-100);
+}
+
+.notes {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+	align-items: start;
+	gap: var(--stratakit-space-600);
+	margin-block-start: var(--stratakit-space-800);
+}
+
+.note {
+	display: grid;
+	gap: var(--stratakit-space-400);
+	padding: var(--stratakit-space-600);
+	border: 1px solid var(--stratakit-color-border-neutral-muted);
+	border-radius: var(--stratakit-radius-md);
+}
+
+/* Like a docs callout. */
+.noteOpen {
+	background-color: var(--stratakit-color-bg-elevation-base);
+	border-color: var(--stratakit-color-border-attention-base);
+}
+
+.noteList {
+	display: grid;
+	gap: var(--stratakit-space-300);
+	margin: 0;
+	padding-inline-start: var(--stratakit-space-500);
+}
+
+.noteText {
+	color: var(--stratakit-color-text-neutral-secondary);
+}
+
+.visuallyHidden {
+	position: absolute;
+	inline-size: 1px;
+	block-size: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+.sortMenu {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: var(--stratakit-space-400) var(--stratakit-space-200);
+	inline-size: 20rem;
+	max-inline-size: 100%;
+	padding: var(--stratakit-space-400);
+}
