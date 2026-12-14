@@ -1,0 +1,21 @@
+/*---------------------------------------------------------------------------------------------
+ * Copyright (c) Bentley Systems, Incorporated. All rights reserved.
+ * See LICENSE.md in the project root for license terms and full copyright notice.
+ *--------------------------------------------------------------------------------------------*/
+import * as React from "react";
+import { Root } from "@stratakit/mui";
+import { createRoot } from "react-dom/client";
+import App from "./App.tsx";
+
+const prefersDark = matchMedia("(prefers-color-scheme: dark)").matches;
+
+const root = document.getElementById("root");
+if (!root) throw new Error("#root element not found");
+
+createRoot(root).render(
+	<React.StrictMode>
+		<Root colorScheme={prefersDark ? "dark" : "light"}>
+			<App />
+		</Root>
+	</React.StrictMode>,
+);

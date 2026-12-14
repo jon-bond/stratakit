@@ -1,0 +1,10 @@
+# Makes this folder its own pnpm root, separate from the StrataKit workspace.
+packages:
+  - .
+
+# 7 days, in minutes. No exclusions.
+minimumReleaseAge: 10080
+minimumReleaseAgeStrict: true
+
+# No dependency may run install scripts.
+allowBuilds: {}
