@@ -9,6 +9,11 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="color-scheme" content="light dark" />
 		<title>Playground</title>
+		<script>
+			// Hosted on GitHub Pages, or local: opened from disk, or through a dev server.
+			const hosted = !["", "localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+			document.documentElement.dataset.env = hosted ? "hosted" : "local";
+		</script>
 		<style>
 			/* Values based on `internal/theme-{light,dark}.json`; this page has no build step. */
 			:root {
@@ -63,6 +68,12 @@
 			ol {
 				margin: 0;
 				padding: 0;
+			}
+
+			/* Dev server instructions mean nothing to visitors of the hosted page. */
+			[data-env="hosted"] [data-only="local"],
+			[data-env="local"] [data-only="hosted"] {
+				display: none;
 			}
 
 			/* Header ------------------------------------------------------------ */
@@ -380,10 +391,11 @@
 				<div>
 					<p class="eyebrow">StrataKit</p>
 					<h1>Playground</h1>
-					<p class="lede">
+					<p class="lede" data-only="local">
 						Fast prototypes, each a small Vite project on its own port. Start one, then open it from
 						here.
 					</p>
+					<p class="lede" data-only="hosted">Fast prototypes. Open one to try it.</p>
 				</div>
 				<p class="count" data-count></p>
 			</div>
@@ -393,7 +405,8 @@
 			<ul class="grid">
 				<!--
 					To add a prototype, copy this whole <li> and change:
-					the link `href` (port), title, description, tags and the command.
+					the link `href` (port) and `data-hosted-href` (folder on GitHub Pages), title, description,
+					tags and the command. Then build it in `.github/workflows/playground-pages.yaml`.
 					First tag is the stage: Exploring, Ready for review or Parked.
 					Second is the date it was last touched.
 					Status and the live thumbnail are filled in by the script below.
@@ -401,13 +414,15 @@
 				<li>
 					<article class="card" data-card>
 						<div class="preview">
-							<span class="previewEmpty">Start it to see a preview</span>
+							<span class="previewEmpty" data-only="local">Start it to see a preview</span>
 							<iframe title="" aria-hidden="true" tabindex="-1" loading="lazy" inert></iframe>
 						</div>
 						<div class="body">
 							<div class="titleRow">
 								<h2>
-									<a class="cardLink" href="http://localhost:5199/">Data tables</a>
+									<a class="cardLink" href="http://localhost:5199/" data-hosted-href="./data-table/"
+										>Data tables</a
+									>
 								</h2>
 								<span class="status" data-status>Checking</span>
 							</div>
@@ -421,7 +436,7 @@
 								<li>TanStack Table</li>
 								<li>MUI</li>
 							</ul>
-							<div class="run">
+							<div class="run" data-only="local">
 								<code>cd playground/data-table && pnpm dev</code>
 								<button class="copy" type="button" data-copy>Copy</button>
 							</div>
@@ -429,7 +444,7 @@
 					</article>
 				</li>
 
-				<li>
+				<li data-only="local">
 					<section class="add" aria-labelledby="add-heading">
 						<h2 id="add-heading">Add a prototype</h2>
 						<ol>
@@ -448,17 +463,25 @@
 			document.querySelector("[data-count]").textContent =
 				`${cards.length} prototype${cards.length === 1 ? "" : "s"}`;
 
+			if (hosted) {
+				for (const link of document.querySelectorAll("[data-hosted-href]")) {
+					link.href = link.dataset.hostedHref;
+				}
+			}
+
 			// A `no-cors` request resolves when the dev server answers and rejects when the port is closed.
+			// Hosted prototypes share this page's origin, so a missing one can be told apart by its 404.
 			async function check(card) {
 				const url = card.querySelector(".cardLink").href;
 				const up = await fetch(url, { mode: "no-cors", cache: "no-store" }).then(
-					() => true,
+					(response) => !hosted || response.ok,
 					() => false,
 				);
+				const [upLabel, downLabel] = hosted ? ["Live", "Unavailable"] : ["Running", "Stopped"];
 				const frame = card.querySelector("iframe");
 
 				card.dataset.state = up ? "up" : "down";
-				card.querySelector("[data-status]").textContent = up ? "Running" : "Stopped";
+				card.querySelector("[data-status]").textContent = up ? upLabel : downLabel;
 				if (up && !frame.getAttribute("src")) frame.src = url;
 				if (!up) frame.removeAttribute("src");
 			}
