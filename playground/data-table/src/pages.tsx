@@ -24,6 +24,9 @@ const twoColumns: DataTableProps["visibleColumns"] = ["name", "elements"];
 const allOpen = true;
 const onlyStructuralOpen = { structural: true };
 const nothingSelected = {};
+const sortedByName: DataTableProps["initialSorting"] = [
+	{ id: "name", desc: false },
+];
 
 export function StartPage() {
 	return (
@@ -104,6 +107,8 @@ function SortingTable(props: DataTableProps) {
 		<DataTable
 			visibleColumns={threeColumns}
 			initialExpanded={onlyStructuralOpen}
+			// Opens sorted by name only, so the task on this page is still to do.
+			initialSorting={sortedByName}
 			selectable={false}
 			{...props}
 		/>
@@ -336,7 +341,11 @@ function Option(props: OptionProps) {
 	const { title, text, current, children } = props;
 	const headingId = React.useId();
 	return (
-		<div className={styles.option}>
+		<div
+			className={
+				text ? styles.option : `${styles.option} ${styles.optionNoText}`
+			}
+		>
 			<div className={styles.optionTitle}>
 				<Typography
 					variant="subtitle-lg"

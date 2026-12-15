@@ -87,6 +87,15 @@
 	}
 }
 
+/* With no text in the group, the empty middle row would still cost two gaps. */
+.optionNoText {
+	grid-row: span 2;
+
+	> :last-child {
+		grid-row: 2;
+	}
+}
+
 .optionTitle {
 	display: flex;
 	flex-wrap: wrap;
@@ -113,7 +122,7 @@
 	gap: var(--stratakit-space-200);
 	/* DataGrid's toolbar height. Fits the Sort button, so rows line up across options. */
 	min-block-size: 3.25rem;
-	padding-inline-start: var(--stratakit-space-400);
+	padding-inline: var(--stratakit-space-400) var(--stratakit-space-200);
 	border-block-end: 1px solid var(--stratakit-color-border-neutral-muted);
 }
 
@@ -156,6 +165,17 @@
 
 .number {
 	font-variant-numeric: tabular-nums;
+}
+
+/* Separates end-aligned numbers from a start-aligned column after them. */
+.number:not(:last-child),
+.numberHeader:not(:last-child) {
+	padding-inline-end: var(--stratakit-space-800);
+}
+
+/* Keeps a row one line tall, so rows line up across the options. */
+.nameText {
+	white-space: nowrap;
 }
 
 /* StrataKit only spaces the sort icon from the label in end-aligned cells. */
