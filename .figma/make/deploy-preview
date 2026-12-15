@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+build_root=".figma/deploy-preview-worktree"
+rm -rf "$build_root"
+mkdir -p "$build_root"
+tar \
+  --exclude="./.git" \
+  --exclude="./.figma/deploy-preview-worktree" \
+  --exclude="./.figma/deploy-worktree" \
+  --exclude="./node_modules" \
+  -cf - . | tar -xf - -C "$build_root"
+
+(
+  cd "$build_root"
+  pnpm install --frozen-lockfile
+  NODE_ENV=production pnpm --filter=@stratakit/test-app run build
+)
+
+output_dir="$build_root/apps/test-app/build/client"
+[[ -d "$output_dir" ]] || {
+  echo "Expected static build output at $output_dir" >&2
+  exit 1
+}
+figma make deploy-preview --build-dir "$output_dir"
