@@ -1,4 +1,22 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-exec pnpm run dev -- --host 0.0.0.0 --port "$PORT"
+prototype_pid=""
+main_pid=""
+
+shutdown() {
+  trap - INT TERM EXIT
+  [[ -z "$main_pid" ]] || kill -- "-$main_pid" 2>/dev/null || true
+  [[ -z "$prototype_pid" ]] || kill -- "-$prototype_pid" 2>/dev/null || true
+  wait 2>/dev/null || true
+}
+trap shutdown INT TERM EXIT
+
+PLAYGROUND_BASE_PATH=/playground/data-table/ \
+  setsid pnpm --dir playground/data-table exec vite --host 127.0.0.1 --bypass-lock &
+prototype_pid=$!
+
+setsid pnpm run dev -- --host 0.0.0.0 --port "$PORT" &
+main_pid=$!
+
+wait -n "$prototype_pid" "$main_pid"

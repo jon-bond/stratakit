@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-exec pnpm install --frozen-lockfile
+pnpm install --frozen-lockfile
+exec pnpm --dir playground/data-table install --frozen-lockfile

@@ -67,6 +67,15 @@ export default defineConfig({
 	},
 	server: {
 		port: 1800, // dev server port
+		...(process.env.FIGMA && {
+			proxy: {
+				"/playground/data-table": {
+					target: "http://127.0.0.1:5199",
+					changeOrigin: true,
+					ws: true,
+				},
+			},
+		}),
 		warmup: { clientFiles: ["./app/root.tsx"] }, // https://github.com/remix-run/react-router/issues/12786#issuecomment-2634033513
 	},
 	preview: {

@@ -407,7 +407,13 @@
 						<div class="body">
 							<div class="titleRow">
 								<h2>
-									<a class="cardLink" href="http://localhost:5199/">Data tables</a>
+									<a
+										class="cardLink"
+										href="http://localhost:5199/"
+										data-preview-path="/playground/data-table/"
+									>
+										Data tables
+									</a>
 								</h2>
 								<span class="status" data-status>Checking</span>
 							</div>
@@ -450,13 +456,24 @@
 
 			// A `no-cors` request resolves when the dev server answers and rejects when the port is closed.
 			async function check(card) {
-				const url = card.querySelector(".cardLink").href;
-				const up = await fetch(url, { mode: "no-cors", cache: "no-store" }).then(
-					() => true,
+				const link = card.querySelector(".cardLink");
+				const localUrl = link.href;
+				const previewUrl = new URL(link.dataset.previewPath, location.origin).href;
+				const previewUp = await fetch(previewUrl, { cache: "no-store" }).then(
+					(response) => response.ok,
 					() => false,
 				);
+				const localUp =
+					!previewUp &&
+					(await fetch(localUrl, { mode: "no-cors", cache: "no-store" }).then(
+						() => true,
+						() => false,
+					));
+				const up = previewUp || localUp;
+				const url = previewUp ? previewUrl : localUrl;
 				const frame = card.querySelector("iframe");
 
+				link.href = url;
 				card.dataset.state = up ? "up" : "down";
 				card.querySelector("[data-status]").textContent = up ? "Running" : "Stopped";
 				if (up && !frame.getAttribute("src")) frame.src = url;

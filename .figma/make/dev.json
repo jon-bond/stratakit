@@ -1,3 +1,11 @@
 {
-  "installOn": ["package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "apps/*/package.json", "packages/*/package.json"]
+  "installOn": [
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    "apps/*/package.json",
+    "packages/*/package.json",
+    "playground/*/package.json",
+    "playground/*/pnpm-lock.yaml"
+  ]
 }
