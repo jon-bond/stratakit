@@ -3,8 +3,8 @@
  * See LICENSE.md in the project root for license terms and full copyright notice.
  *--------------------------------------------------------------------------------------------*/
 import * as React from "react";
-import Button from "@mui/material/Button";
 import FormControl from "@mui/material/FormControl";
+import IconButton from "@mui/material/IconButton";
 import InputLabel from "@mui/material/InputLabel";
 import MenuItem from "@mui/material/MenuItem";
 import Popover from "@mui/material/Popover";
@@ -53,15 +53,16 @@ export function SortMenu(props: SortMenuProps) {
 
 	return (
 		<>
-			<Button
+			{/* Icon only, like the buttons in DataGrid's toolbar. */}
+			<IconButton
 				ref={setAnchorEl}
-				startIcon={<Icon href={svgSorting} />}
+				label="Sort"
 				aria-haspopup="dialog"
 				aria-expanded={open}
 				onClick={() => setOpen(true)}
 			>
-				Sort
-			</Button>
+				<Icon href={svgSorting} />
+			</IconButton>
 			<Popover
 				open={open}
 				anchorEl={anchorEl}

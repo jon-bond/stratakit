@@ -81,6 +81,7 @@ export default function App() {
 							label={label}
 							icon={<Icon href={icon} size="large" />}
 							render={<a href={hash} />}
+							nativeButton={false}
 						/>
 					))}
 				</BottomNavigation>

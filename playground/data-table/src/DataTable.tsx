@@ -91,6 +91,10 @@ type ColumnId = "name" | "status" | "elements" | "modified";
 
 const defaultColumns: ColumnId[] = ["name", "status", "elements", "modified"];
 const defaultExpanded: ExpandedState = { structural: true, columns: true };
+const defaultSorting: SortingState = [
+	{ id: "status", desc: false },
+	{ id: "elements", desc: true },
+];
 const defaultSelection: RowSelectionState = {
 	columns: true,
 	"concrete-columns": true,
@@ -108,6 +112,8 @@ export interface DataTableProps {
 	visibleColumns?: ColumnId[];
 	initialExpanded?: ExpandedState;
 	initialSelection?: RowSelectionState;
+	/** Defaults to status, then elements. Columns that aren't visible are dropped. */
+	initialSorting?: SortingState;
 	/** How a second sort column is added. "single" means it can't be. */
 	sortMode?: "menu" | "shift" | "single";
 	/** Set to `false` to leave out the checkboxes, row click and count. */
@@ -129,6 +135,7 @@ export function DataTable(props: DataTableProps) {
 		visibleColumns = defaultColumns,
 		initialExpanded = defaultExpanded,
 		initialSelection = defaultSelection,
+		initialSorting = defaultSorting,
 		sortMode = "menu",
 		selectable = true,
 		rowClick = true,
@@ -140,10 +147,9 @@ export function DataTable(props: DataTableProps) {
 	const captionId = React.useId();
 
 	const [sorting, setSorting] = React.useState<SortingState>(() => {
-		const visible = [
-			{ id: "status", desc: false },
-			{ id: "elements", desc: true },
-		].filter(({ id }) => visibleColumns.some((column) => column === id));
+		const visible = initialSorting.filter(({ id }) =>
+			visibleColumns.some((column) => column === id),
+		);
 		return sortMode === "single" ? visible.slice(0, 1) : visible;
 	});
 	const [expanded, setExpanded] = React.useState(initialExpanded);
@@ -285,7 +291,11 @@ function HeaderCell(props: HeaderCellProps) {
 
 	return (
 		<TableCell
-			className={styles.headerCell}
+			className={
+				alignEnd
+					? `${styles.headerCell} ${styles.numberHeader}`
+					: styles.headerCell
+			}
 			align={alignEnd ? "right" : undefined}
 			// `aria-sort` should be on one header at a time, so later sort columns
 			// give their direction in the button's description instead.
@@ -370,7 +380,7 @@ function DataRow(props: DataRowProps) {
 										</IconButton>
 									)}
 								</span>
-								<span>
+								<span className={styles.nameText}>
 									<span id={nameId}>
 										<FlexRender cell={cell} />
 									</span>
