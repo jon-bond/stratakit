@@ -1,0 +1,483 @@
+<!doctype html>
+<!--
+  Copyright (c) Bentley Systems, Incorporated. All rights reserved.
+  See LICENSE.md in the project root for license terms and full copyright notice.
+-->
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="color-scheme" content="light dark" />
+		<title>Playground</title>
+		<style>
+			/* Values based on `internal/theme-{light,dark}.json`; this page has no build step. */
+			:root {
+				color-scheme: light dark;
+
+				--bg-depth: light-dark(oklch(97.87% 0.002 247.84), oklch(22.52% 0.005 268.32));
+				--bg-base: light-dark(oklch(99.06% 0.002 247.84), oklch(24.37% 0.006 268.32));
+				--bg-raised: light-dark(oklch(100% 0 0), oklch(26.92% 0.008 268.32));
+				--text-primary: light-dark(oklch(29.76% 0.011 268.32), oklch(99.06% 0.002 247.84));
+				--text-secondary: light-dark(oklch(41.45% 0.013 256.75), oklch(79.56% 0.008 241.69));
+				--text-tertiary: light-dark(oklch(55.22% 0.018 253.99), oklch(69.04% 0.014 255.53));
+				--border-muted: light-dark(oklch(75.82% 0.01 252.83 / 0.5), oklch(41.45% 0.013 256.75));
+				--border-base: light-dark(oklch(62.09% 0.017 257.22), oklch(55.22% 0.018 253.99));
+				--accent: light-dark(oklch(54% 0.1 170.26), oklch(60.98% 0.092 173.18));
+				--accent-text: light-dark(oklch(47.28% 0.087 169.96), oklch(67.95% 0.077 175.72));
+				--accent-muted: light-dark(
+					oklch(89.34% 0.027 178.99 / 0.5),
+					oklch(33.76% 0.059 170.74 / 0.5)
+				);
+				--positive: light-dark(oklch(52% 0.14 150), oklch(76% 0.17 150));
+
+				--font-sans: "InterVariable", "Noto Sans", "Open Sans", system-ui, sans-serif;
+				--font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+			}
+
+			*,
+			*::before,
+			*::after {
+				box-sizing: border-box;
+			}
+
+			html {
+				background-color: var(--bg-depth);
+				color: var(--text-primary);
+				font-family: var(--font-sans);
+				font-size: 0.875rem;
+				line-height: 1.45;
+				scrollbar-gutter: stable;
+				-webkit-font-smoothing: antialiased;
+			}
+
+			body {
+				margin: 0;
+				min-block-size: 100vb;
+				--padding-inline: clamp(1rem, 5vi, 3rem);
+			}
+
+			h1,
+			h2,
+			p,
+			ul,
+			ol {
+				margin: 0;
+				padding: 0;
+			}
+
+			/* Header ------------------------------------------------------------ */
+
+			.header {
+				max-inline-size: 76rem;
+				margin-inline: auto;
+				padding-inline: var(--padding-inline);
+				padding-block: clamp(2.5rem, 8vb, 5rem) 0;
+			}
+
+			.headerInner {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: end;
+				justify-content: space-between;
+				gap: 1rem 2rem;
+				padding-block-end: 1.5rem;
+				border-block-end: 1px solid var(--border-muted);
+			}
+
+			.eyebrow {
+				color: var(--accent-text);
+				font-size: 0.75rem;
+				font-weight: 600;
+				letter-spacing: 0.08em;
+				text-transform: uppercase;
+			}
+
+			h1 {
+				margin-block: 0.25rem 0.5rem;
+				font-size: clamp(2rem, 5vi, 2.75rem);
+				font-weight: 600;
+				line-height: 1.1;
+				letter-spacing: -0.02em;
+			}
+
+			.lede {
+				max-inline-size: 34rem;
+				color: var(--text-secondary);
+				font-size: 1rem;
+				text-wrap: pretty;
+			}
+
+			.count {
+				color: var(--text-secondary);
+				font-variant-numeric: tabular-nums;
+				white-space: nowrap;
+			}
+
+			/* Grid -------------------------------------------------------------- */
+
+			main {
+				max-inline-size: 76rem;
+				margin-inline: auto;
+				padding-inline: var(--padding-inline);
+				padding-block: 2rem 4rem;
+			}
+
+			.grid {
+				display: grid;
+				/* `auto-fill` keeps a lone card at column width. */
+				grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+				gap: 1.5rem;
+				list-style: none;
+			}
+
+			/* Card -------------------------------------------------------------- */
+
+			.card {
+				position: relative;
+				block-size: 100%;
+				display: flex;
+				flex-direction: column;
+				overflow: clip;
+				background-color: var(--bg-base);
+				border: 1px solid var(--border-muted);
+				border-radius: 0.75rem;
+				transition:
+					border-color 150ms,
+					box-shadow 150ms,
+					translate 150ms;
+			}
+
+			@media (any-hover: hover) {
+				.card:hover {
+					border-color: var(--accent);
+					box-shadow: 0 8px 24px -12px oklch(0% 0 0 / 0.25);
+					translate: 0 -2px;
+				}
+			}
+
+			.card:has(.cardLink:focus-visible) {
+				outline: 2px solid var(--accent);
+				outline-offset: 2px;
+			}
+
+			@media (prefers-reduced-motion: reduce) {
+				.card {
+					transition: none;
+					translate: none !important;
+				}
+			}
+
+			/* Live thumbnail: the prototype itself in a scaled-down iframe. */
+			.preview {
+				position: relative;
+				aspect-ratio: 16 / 10;
+				overflow: clip;
+				display: grid;
+				place-items: center;
+				background-color: var(--bg-depth);
+				background-image: radial-gradient(var(--border-muted) 1px, transparent 1px);
+				background-size: 1rem 1rem;
+				border-block-end: 1px solid var(--border-muted);
+				color: var(--text-secondary);
+				font-size: 0.8125rem;
+			}
+
+			.preview iframe {
+				position: absolute;
+				inset-block-start: 0;
+				inset-inline-start: 0;
+				inline-size: 400%;
+				block-size: 400%;
+				border: 0;
+				scale: 0.25;
+				transform-origin: 0 0;
+				pointer-events: none;
+				background-color: var(--bg-depth);
+			}
+
+			.card:not([data-state="up"]) .preview iframe,
+			.card[data-state="up"] .previewEmpty {
+				display: none;
+			}
+
+			.body {
+				flex: 1;
+				display: flex;
+				flex-direction: column;
+				gap: 0.5rem;
+				padding: 1rem 1.25rem 1.25rem;
+			}
+
+			.titleRow {
+				display: flex;
+				align-items: baseline;
+				justify-content: space-between;
+				gap: 0.75rem;
+			}
+
+			h2 {
+				font-size: 1.125rem;
+				font-weight: 600;
+				line-height: 1.3;
+			}
+
+			.cardLink {
+				color: inherit;
+				text-decoration: none;
+				outline: none;
+			}
+
+			/* Stretches the link over the whole card. */
+			.cardLink::after {
+				content: "";
+				position: absolute;
+				inset: 0;
+			}
+
+			.status {
+				flex-shrink: 0;
+				display: inline-flex;
+				align-items: center;
+				gap: 0.375rem;
+				color: var(--text-secondary);
+				font-size: 0.75rem;
+				font-weight: 500;
+			}
+
+			.status::before {
+				content: "";
+				inline-size: 0.5rem;
+				block-size: 0.5rem;
+				border-radius: 50%;
+				border: 1.5px solid currentColor;
+			}
+
+			.card[data-state="up"] .status {
+				color: var(--text-secondary);
+			}
+
+			.card[data-state="up"] .status::before {
+				background-color: var(--positive);
+				border-color: var(--positive);
+			}
+
+			.description {
+				color: var(--text-secondary);
+				text-wrap: pretty;
+			}
+
+			.tags {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 0.375rem;
+				list-style: none;
+				margin-block-start: 0.25rem;
+			}
+
+			.tags li {
+				padding: 0.0625rem 0.5rem;
+				border-radius: 999px;
+				background-color: var(--accent-muted);
+				color: var(--text-secondary);
+				font-size: 0.75rem;
+			}
+
+			.tags .stage {
+				background-color: transparent;
+				box-shadow: inset 0 0 0 1px var(--accent);
+				color: var(--accent-text);
+				font-weight: 500;
+			}
+
+			.tags time {
+				font-variant-numeric: tabular-nums;
+			}
+
+			/* Sits above the stretched link so the command can be selected and copied. */
+			.run {
+				position: relative;
+				z-index: 1;
+				display: flex;
+				align-items: center;
+				gap: 0.5rem;
+				margin-block-start: auto;
+				padding: 0.375rem 0.375rem 0.375rem 0.625rem;
+				background-color: var(--bg-depth);
+				border: 1px solid var(--border-muted);
+				border-radius: 0.375rem;
+			}
+
+			.run code {
+				flex: 1;
+				min-inline-size: 0;
+				overflow-wrap: anywhere;
+				font-family: var(--font-mono);
+				font-size: 0.75rem;
+				color: var(--text-secondary);
+			}
+
+			.copy {
+				flex-shrink: 0;
+				padding: 0.125rem 0.5rem;
+				background-color: var(--bg-raised);
+				border: 1px solid var(--border-muted);
+				border-radius: 0.25rem;
+				color: var(--text-secondary);
+				font: inherit;
+				font-size: 0.75rem;
+				cursor: pointer;
+			}
+
+			@media (any-hover: hover) {
+				.copy:hover {
+					border-color: var(--border-base);
+					color: var(--text-primary);
+				}
+			}
+
+			.copy:focus-visible {
+				outline: 2px solid var(--accent);
+				outline-offset: 1px;
+			}
+
+			/* "Add a prototype" tile --------------------------------------------- */
+
+			.add {
+				block-size: 100%;
+				display: flex;
+				flex-direction: column;
+				justify-content: center;
+				gap: 0.75rem;
+				padding: 1.5rem;
+				border: 1px dashed var(--border-base);
+				border-radius: 0.75rem;
+				color: var(--text-secondary);
+			}
+
+			.add h2 {
+				font-size: 1rem;
+				color: var(--text-primary);
+			}
+
+			.add ol {
+				display: grid;
+				gap: 0.375rem;
+				padding-inline-start: 1.25rem;
+			}
+
+			.add code {
+				font-family: var(--font-mono);
+				font-size: 0.8125em;
+				padding: 0.0625rem 0.25rem;
+				border-radius: 0.25rem;
+				background-color: var(--accent-muted);
+			}
+		</style>
+	</head>
+	<body>
+		<header class="header">
+			<div class="headerInner">
+				<div>
+					<p class="eyebrow">StrataKit</p>
+					<h1>Playground</h1>
+					<p class="lede">
+						Fast prototypes, each a small Vite project on its own port. Start one, then open it from
+						here.
+					</p>
+				</div>
+				<p class="count" data-count></p>
+			</div>
+		</header>
+
+		<main>
+			<ul class="grid">
+				<!--
+					To add a prototype, copy this whole <li> and change:
+					the link `href` (port), title, description, tags and the command.
+					First tag is the stage: Exploring, Ready for review or Parked.
+					Second is the date it was last touched.
+					Status and the live thumbnail are filled in by the script below.
+				-->
+				<li>
+					<article class="card" data-card>
+						<div class="preview">
+							<span class="previewEmpty">Start it to see a preview</span>
+							<iframe title="" aria-hidden="true" tabindex="-1" loading="lazy" inert></iframe>
+						</div>
+						<div class="body">
+							<div class="titleRow">
+								<h2>
+									<a class="cardLink" href="http://localhost:5199/">Data tables</a>
+								</h2>
+								<span class="status" data-status>Checking</span>
+							</div>
+							<p class="description">
+								Sub-rows, parent selection and multi-column sorting, with options compared side by
+								side.
+							</p>
+							<ul class="tags">
+								<li class="stage">Exploring</li>
+								<li><time datetime="2026-12-14">2026-12-14</time></li>
+								<li>TanStack Table</li>
+								<li>MUI</li>
+							</ul>
+							<div class="run">
+								<code>cd playground/data-table && pnpm dev</code>
+								<button class="copy" type="button" data-copy>Copy</button>
+							</div>
+						</div>
+					</article>
+				</li>
+
+				<li>
+					<section class="add" aria-labelledby="add-heading">
+						<h2 id="add-heading">Add a prototype</h2>
+						<ol>
+							<li>Create <code>playground/&lt;name&gt;</code> as its own Vite project.</li>
+							<li>Give it an unused port with <code>strictPort</code>.</li>
+							<li>Copy the card in <code>playground/index.html</code>.</li>
+						</ol>
+					</section>
+				</li>
+			</ul>
+		</main>
+
+		<script>
+			const cards = [...document.querySelectorAll("[data-card]")];
+
+			document.querySelector("[data-count]").textContent =
+				`${cards.length} prototype${cards.length === 1 ? "" : "s"}`;
+
+			// A `no-cors` request resolves when the dev server answers and rejects when the port is closed.
+			async function check(card) {
+				const url = card.querySelector(".cardLink").href;
+				const up = await fetch(url, { mode: "no-cors", cache: "no-store" }).then(
+					() => true,
+					() => false,
+				);
+				const frame = card.querySelector("iframe");
+
+				card.dataset.state = up ? "up" : "down";
+				card.querySelector("[data-status]").textContent = up ? "Running" : "Stopped";
+				if (up && !frame.getAttribute("src")) frame.src = url;
+				if (!up) frame.removeAttribute("src");
+			}
+
+			const checkAll = () => cards.forEach(check);
+			checkAll();
+			// Coming back from the terminal after `pnpm dev` updates the cards.
+			window.addEventListener("focus", checkAll);
+			document.addEventListener("visibilitychange", () => {
+				if (!document.hidden) checkAll();
+			});
+
+			document.addEventListener("click", async (event) => {
+				const button = event.target.closest("[data-copy]");
+				if (!button) return;
+				await navigator.clipboard.writeText(button.previousElementSibling.textContent);
+				button.textContent = "Copied";
+				setTimeout(() => (button.textContent = "Copy"), 1500);
+			});
+		</script>
+	</body>
+</html>
