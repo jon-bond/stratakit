@@ -55,6 +55,7 @@ export default defineConfig({
 		}),
 		bundleCssPlugin(),
 		devtoolsJson(),
+		...(process.env.FIGMA ? [normalizePlaygroundPath()] : []),
 	],
 	build: {
 		assetsInlineLimit: (filePath) => {
@@ -94,6 +95,27 @@ export default defineConfig({
 		__VERSION__: `"development"`,
 	},
 });
+
+/** Redirects the proxy mount to Vite's trailing-slash base path in Make. */
+function normalizePlaygroundPath() {
+	return {
+		name: "normalize-playground-path",
+
+		configureServer(server) {
+			server.middlewares.use((request, response, next) => {
+				const [pathname, search] = request.url?.split("?", 2) ?? [];
+				if (pathname !== "/playground/data-table") return next();
+
+				response.statusCode = 307;
+				response.setHeader(
+					"Location",
+					`/playground/data-table/${search ? `?${search}` : ""}`,
+				);
+				response.end();
+			});
+		},
+	} satisfies Plugin;
+}
 
 /** Vite plugin that bundles "*.css?inline" files using lightningcss. Only used during dev. */
 function bundleCssPlugin() {
