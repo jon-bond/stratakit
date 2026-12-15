@@ -21,6 +21,7 @@ import { svgLightbulbLarge } from "@stratakit/icons/lightbulb";
 import { svgMoon } from "@stratakit/icons/moon";
 import { svgSun } from "@stratakit/icons/sun";
 import { svgSwapLarge } from "@stratakit/icons/swap";
+import { svgTableLarge } from "@stratakit/icons/table";
 import { Icon } from "@stratakit/mui";
 import { SettingsDialog, useSettingsStore } from "./~settings.tsx";
 import { isProduction, useColorScheme } from "./~utils.tsx";
@@ -67,6 +68,7 @@ export default function HomePage() {
 					{debugMode && <DebugSection />}
 					{!debugMode && <GettingStartedSection />}
 					<StructureSection />
+					{!isProduction && <PlaygroundSection />}
 				</main>
 				<Footer />
 			</div>
@@ -301,6 +303,47 @@ function StructureSection() {
 						icon={svgComponentsLarge}
 						description="Browse the complete catalog of production-ready components."
 						href={componentsLink}
+					/>
+				</li>
+			</ul>
+		</section>
+	);
+}
+
+// ----------------------------------------------------------------------------
+
+// A glob, not an import, so a checkout without `playground/index.html` still builds and just skips the card.
+const playgroundIndex = Object.values(
+	import.meta.glob<string>("../../../playground/index.html", {
+		query: "?url",
+		import: "default",
+		eager: true,
+	}),
+)[0];
+
+function PlaygroundSection() {
+	const headingId = React.useId();
+
+	if (!playgroundIndex) return null;
+
+	return (
+		<section className={styles.section} aria-labelledby={headingId}>
+			<Typography
+				variant="display-sm"
+				render={<h2 />}
+				id={headingId}
+				className={styles.semiBold}
+			>
+				Playground
+			</Typography>
+
+			<ul className={`${styles.cardList} ${styles.cardListFill}`}>
+				<li>
+					<SectionCard
+						title="Playground index"
+						icon={svgTableLarge}
+						description="Local prototypes and experiments, starting with data tables."
+						href={playgroundIndex} // Local-only `playground/index.html`, served through Vite's `/@fs/`.
 					/>
 				</li>
 			</ul>

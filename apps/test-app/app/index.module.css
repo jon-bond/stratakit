@@ -173,6 +173,11 @@ html:has(.page) {
 	gap: var(--stratakit-space-600);
 }
 
+/* Keeps a lone card at column width instead of stretching across the row. */
+.cardListFill {
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+}
+
 .card {
 	block-size: 100%;
 }
