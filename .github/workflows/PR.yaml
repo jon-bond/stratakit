@@ -12,6 +12,8 @@ jobs:
     name: Assign PR author
     runs-on: ubuntu-latest
     if: github.event_name == 'pull_request' && github.event.action == 'opened'
+    permissions:
+      pull-requests: write
 
     steps:
       - name: Auto-assign author using github-script
@@ -31,7 +33,7 @@ jobs:
               });
 
               if (permissionInfo.data.permission === "admin" || permissionInfo.data.permission === "write") {
-                github.rest.issues.addAssignees({
+                await github.rest.issues.addAssignees({
                   owner: owner,
                   repo: repo,
                   issue_number: prNumber,
@@ -42,7 +44,7 @@ jobs:
               }
             } catch (error) {
               console.log("Failed checking permissions or assigning author");
-              console.error(error);
+              throw error;
             }
 
   assign-labels:
