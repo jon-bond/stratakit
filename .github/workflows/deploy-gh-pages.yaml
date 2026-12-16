@@ -19,6 +19,9 @@ on:
         type: string
         required: false
 
+env:
+  GH_PAGES_URL: ${{ vars.GH_PAGES_URL || 'https://jon-bond.github.io/stratakit' }}
+
 jobs:
   paths:
     name: Calculate paths
@@ -41,7 +44,7 @@ jobs:
         id: base_prefix
         with:
           result-encoding: string
-          script: return new URL("${{ vars.GH_PAGES_URL }}").pathname.replace(/^\/|\/$/g, "") + "/";
+          script: return new URL(process.env.GH_PAGES_URL).pathname.replace(/^\/|\/$/g, "") + "/";
 
       - name: Print folders to preserve # (open PRs, "commit/", and "docs/" folders)
         id: preserve_folders
@@ -72,7 +75,6 @@ jobs:
       BASE_FOLDER: ${{ needs.paths.outputs.BASE_FOLDER }}
       CLEAN_EXCLUDE: ${{ needs.paths.outputs.PRESERVE_FOLDERS }}
       BASE_PREFIX: ${{ needs.paths.outputs.BASE_PREFIX }}
-      GH_PAGES_URL: ${{ vars.GH_PAGES_URL }}
 
     steps:
       - uses: actions/checkout@v7
@@ -127,8 +129,8 @@ jobs:
               state: 'success',
               context: 'Deploy preview',
               description: 'Live preview of the current branch',
-              target_url: '${{ vars.GH_PAGES_URL }}/${{ env.BASE_FOLDER }}/',
+              target_url: `${process.env.GH_PAGES_URL}/${process.env.BASE_FOLDER}/`,
             })
 
       - name: Print job summary
-        run: echo "Deployed to ${{ vars.GH_PAGES_URL }}/${{ env.BASE_FOLDER }}/" >> "$GITHUB_STEP_SUMMARY"
+        run: echo "Deployed to ${GH_PAGES_URL}/${BASE_FOLDER}/" >> "$GITHUB_STEP_SUMMARY"
