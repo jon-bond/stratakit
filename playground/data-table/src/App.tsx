@@ -5,14 +5,13 @@
 import * as React from "react";
 import BottomNavigation from "@mui/material/BottomNavigation";
 import BottomNavigationAction from "@mui/material/BottomNavigationAction";
+import Button from "@mui/material/Button";
+import { svgArrowLeft } from "@stratakit/icons/arrow-left";
 import { svgFilterLarge } from "@stratakit/icons/filter";
-import { svgHomeLarge } from "@stratakit/icons/home";
-import { svgSelectionLarge } from "@stratakit/icons/selection";
-import { svgSortingLarge } from "@stratakit/icons/sorting";
 import { svgTableLarge } from "@stratakit/icons/table";
-import { svgTreeNavigateDownLarge } from "@stratakit/icons/tree-navigate-down";
 import { Icon } from "@stratakit/mui";
-import { filterRoutes } from "./filters/FiltersSection.tsx";
+import { DiscoveryPage } from "./filters/DiscoveryPage.tsx";
+import { FilterBarPage, LayoutsPage } from "./filters/PrototypePages.tsx";
 import {
 	FullTablePage,
 	IndentPage,
@@ -23,52 +22,57 @@ import {
 
 import styles from "./App.module.css";
 
-const pages = [
-	{ hash: "#/", label: "Start", icon: svgHomeLarge, Page: StartPage },
+interface Section {
+	label: string;
+	icon: string;
+	/** The bottom bar opens the first page. */
+	pages: { hash: string; label: string; Page: React.ComponentType }[];
+}
+
+/** Each section has a card on the playground index, with the same name. */
+const sections: Section[] = [
 	{
-		hash: "#/sorting",
-		label: "Sorting",
-		icon: svgSortingLarge,
-		Page: SortingPage,
-	},
-	{
-		hash: "#/selection",
-		label: "Selection",
-		icon: svgSelectionLarge,
-		Page: SelectionPage,
-	},
-	{
-		hash: "#/indent",
-		label: "Indent",
-		icon: svgTreeNavigateDownLarge,
-		Page: IndentPage,
-	},
-	{
-		hash: "#/table",
-		label: "Full table",
+		label: "Data tables",
 		icon: svgTableLarge,
-		Page: FullTablePage,
+		pages: [
+			{ hash: "#/", label: "Start", Page: StartPage },
+			{ hash: "#/sorting", label: "Sorting", Page: SortingPage },
+			{ hash: "#/selection", label: "Selection", Page: SelectionPage },
+			{ hash: "#/indent", label: "Indent", Page: IndentPage },
+			{ hash: "#/table", label: "Full table", Page: FullTablePage },
+		],
+	},
+	{
+		label: "Filters",
+		icon: svgFilterLarge,
+		pages: [
+			{ hash: "#/filters", label: "Discovery", Page: DiscoveryPage },
+			{ hash: "#/filters/bar", label: "Filter bar", Page: FilterBarPage },
+			{
+				hash: "#/filters/layouts",
+				label: "Cards and list",
+				Page: LayoutsPage,
+			},
+		],
 	},
 ];
 
-const navItems = [
-	...pages,
-	{ hash: "#/filters", label: "Filters", icon: svgFilterLarge },
-];
+const routes = sections.flatMap((section) =>
+	section.pages.map((page) => ({ section, page })),
+);
 
-const routes = [
-	...pages.map((page) => ({ ...page, navHash: page.hash })),
-	...filterRoutes,
-];
+/** The hosted index is one folder up. Locally, the dev server serves it (see `vite.config.js`). */
+const playgroundHref = import.meta.env.DEV ? "/playground" : "../";
 
 export default function App() {
 	const hash = React.useSyncExternalStore(subscribeToHash, () => location.hash);
-	const page = routes.find((candidate) => candidate.hash === hash) ?? routes[0];
+	const { section, page } =
+		routes.find((route) => route.page.hash === hash) ?? routes[0];
 	const mainRef = React.useRef<HTMLElement>(null);
 
 	React.useEffect(() => {
-		document.title = `${page.label} – Data table playground`;
-	}, [page]);
+		document.title = `${page.label} – ${section.label} – Playground`;
+	}, [page, section]);
 
 	React.useEffect(() => {
 		// Like a page load: start at the top, with focus on the new content.
@@ -81,24 +85,59 @@ export default function App() {
 
 	return (
 		<>
+			<header className={styles.topBar}>
+				<Button
+					variant="text"
+					startIcon={<Icon href={svgArrowLeft} />}
+					render={<a href={playgroundHref} />}
+					nativeButton={false}
+				>
+					All prototypes
+				</Button>
+				<SectionNav section={section} current={page.hash} />
+			</header>
 			<main ref={mainRef} tabIndex={-1} className={styles.page}>
 				<page.Page key={page.hash} />
 			</main>
-			<nav aria-label="Playground pages" className={styles.nav}>
-				<BottomNavigation value={page.navHash}>
-					{navItems.map(({ hash, label, icon }) => (
+			<nav aria-label="Prototypes" className={styles.nav}>
+				<BottomNavigation value={section.label}>
+					{sections.map(({ label, icon, pages }) => (
 						<BottomNavigationAction
-							key={hash}
-							value={hash}
+							key={label}
+							value={label}
 							label={label}
 							icon={<Icon href={icon} size="large" />}
-							render={<a href={hash} />}
+							render={<a href={pages[0].hash} />}
 							nativeButton={false}
 						/>
 					))}
 				</BottomNavigation>
 			</nav>
 		</>
+	);
+}
+
+/** Links, not tabs: each one is a page with its own address. */
+function SectionNav(props: { section: Section; current: string }) {
+	const { section, current } = props;
+	return (
+		<nav aria-label={`${section.label} pages`} className={styles.sectionNav}>
+			{section.pages.map(({ hash, label }) => (
+				<Button
+					key={hash}
+					variant={hash === current ? "outlined" : "text"}
+					render={
+						<a
+							href={hash}
+							aria-current={hash === current ? "page" : undefined}
+						/>
+					}
+					nativeButton={false}
+				>
+					{label}
+				</Button>
+			))}
+		</nav>
 	);
 }
 

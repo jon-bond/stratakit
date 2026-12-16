@@ -119,14 +119,14 @@ export function LayoutsPage() {
 						{() => <Example layout="cards" conditions={oneFilter} />}
 					</Option>
 					<Option
-						title="B. Words"
-						text="Says what each button does without hovering. But it needs its own line on a phone."
+						title="B. Icons and words"
+						text="Says what each button does without hovering, and the icons match option A. But it's the widest, so it needs its own line on a phone."
 					>
 						{() => (
 							<Example
 								layout="cards"
 								conditions={oneFilter}
-								switchLabels="words"
+								switchLabels="both"
 							/>
 						)}
 					</Option>
@@ -150,7 +150,7 @@ export function LayoutsPage() {
 							<Example
 								layout="cards"
 								conditions={oneFilter}
-								switchLabels="words"
+								switchLabels="both"
 								switchPlacement="title"
 							/>
 						)}
@@ -171,8 +171,8 @@ export function LayoutsPage() {
 						{() => <Example layout="cards" conditions={twoFilters} />}
 					</Option>
 					<Option
-						title="B. Value only"
-						text="Less to read. But nothing says which field “Open” belongs to."
+						title="B. Value as a tag"
+						text="Less to read, and each value stands apart. But nothing says which field “Open” belongs to."
 					>
 						{() => (
 							<Example

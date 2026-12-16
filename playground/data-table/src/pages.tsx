@@ -34,7 +34,7 @@ export function StartPage() {
 			<PageHeader title="Data table: before and after">
 				Today, StrataKit's Table has one example per feature and no nested rows.
 				The proposal is one table with sub-rows, selection and sorting together.
-				Use the bar at the bottom to try the options behind it.
+				Use the links above to try the options behind it.
 			</PageHeader>
 
 			<Question title="Before: one feature per example">

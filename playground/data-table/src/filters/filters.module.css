@@ -3,24 +3,6 @@
  * See LICENSE.md in the project root for license terms and full copyright notice.
  *--------------------------------------------------------------------------------------------*/
 
-/* Section links ------------------------------------------------------------ */
-
-.sectionNav {
-	display: flex;
-	flex-wrap: wrap;
-	gap: var(--stratakit-space-200);
-	margin-block-end: var(--stratakit-space-600);
-
-	/* Every button gets a border here, so the current one needs something else. */
-	@media (forced-colors: active) {
-		[aria-current="page"] {
-			forced-color-adjust: none;
-			background-color: SelectedItem;
-			color: SelectedItemText;
-		}
-	}
-}
-
 /* App shell ---------------------------------------------------------------- */
 
 .shell {
@@ -212,6 +194,14 @@
 
 	dd {
 		color: var(--stratakit-color-text-neutral-primary);
+	}
+}
+
+.fieldTags {
+	gap: var(--stratakit-space-100);
+
+	> div {
+		min-inline-size: 0;
 	}
 }
 

@@ -2,8 +2,27 @@
  * Copyright (c) Bentley Systems, Incorporated. All rights reserved.
  * See LICENSE.md in the project root for license terms and full copyright notice.
  *--------------------------------------------------------------------------------------------*/
+import { readFile } from "node:fs/promises";
+
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
+
+/** Serves the playground index, which is outside this project, so the back link works locally. */
+const playgroundIndex = {
+	name: "playground-index",
+	apply: "serve",
+	configureServer(server) {
+		server.middlewares.use("/playground", async (_request, response, next) => {
+			try {
+				const html = await readFile(new URL("../index.html", import.meta.url));
+				response.setHeader("Content-Type", "text/html");
+				response.end(html);
+			} catch (error) {
+				next(error);
+			}
+		});
+	},
+};
 
 export default defineConfig({
 	// GitHub Pages serves the build from `/stratakit/data-table/`, not the domain root.
@@ -12,6 +31,6 @@ export default defineConfig({
 		// StrataKit icons must stay as files; `Icon` can't use inlined SVGs.
 		assetsInlineLimit: (filePath) => !filePath.endsWith(".svg"),
 	},
-	plugins: [react()],
+	plugins: [react(), playgroundIndex],
 	server: { port: 5199, strictPort: true },
 });

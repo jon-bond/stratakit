@@ -44,7 +44,7 @@ export interface ClashResultsProps extends Partial<FieldValueOptions> {
 	layout: Layout;
 	/** Leave out to show one layout with no switch. */
 	onLayoutChange?: (layout: Layout) => void;
-	switchLabels?: "icons" | "words";
+	switchLabels?: "icons" | "both";
 	switchPlacement?: "bar" | "title";
 	headingLevel?: 2 | 4;
 	/** Whether ⌘F or Ctrl+F goes to this search. At most one on a page. */
@@ -248,7 +248,7 @@ function NoMatches(props: NoMatchesProps) {
 }
 
 interface LayoutSwitchProps {
-	labels: "icons" | "words";
+	labels: "icons" | "both";
 	value: Layout;
 	onChange: (layout: Layout) => void;
 }
@@ -278,7 +278,12 @@ function LayoutSwitch(props: LayoutSwitchProps) {
 					<ToggleButton
 						key={layout.value}
 						value={layout.value}
-						render={<Button variant="outlined" />}
+						render={
+							<Button
+								variant="outlined"
+								startIcon={<Icon href={layout.icon} />}
+							/>
+						}
 					>
 						{layout.label}
 					</ToggleButton>

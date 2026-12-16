@@ -26,6 +26,8 @@ test.describe("filter bar", () => {
 	test.beforeEach(async ({ page }) => {
 		await page.goto("/#/filters/bar");
 		await count(page, "8 of 8 clashes in North span");
+		// Text reflows when the font arrives, which moves what popovers hang from.
+		await page.evaluate(() => document.fonts.ready);
 	});
 
 	test("ticks, search and the count", async ({ page }) => {
@@ -250,7 +252,8 @@ test("layout options differ as described", async ({ page }) => {
 	const cards = (title: string) =>
 		button(option(labels, title).getByRole("group"), "Cards");
 	await expect(cards("A. Icons")).toHaveText("");
-	await expect(cards("B. Words")).toHaveText("Cards");
+	await expect(cards("B. Icons and words")).toHaveText("Cards");
+	await expect(cards("B. Icons and words").locator("svg.🥝Icon")).toBeVisible();
 
 	const placement = "Where does the layout switch sit?";
 	const top = async (title: string, role: "group" | "searchbox") =>
@@ -266,7 +269,10 @@ test("layout options differ as described", async ({ page }) => {
 	const width = async (title: string) =>
 		(await term(names, title).boundingBox())?.width ?? 0;
 	expect(await width("A. Name and value")).toBeGreaterThan(20);
-	expect(await width("B. Value only")).toBeLessThan(2);
+	expect(await width("B. Value as a tag")).toBeLessThan(2);
+	await expect(
+		option(names, "B. Value as a tag").locator("dd .MuiChip-root").first(),
+	).toHaveText("Open");
 
 	const marked = "Do cards say which fields are filtered?";
 	await expect(term(marked, "A. In the bar only")).toHaveText("Status:");
@@ -289,33 +295,6 @@ test("the bar fits on one line when there is room", async ({ page }) => {
 		}),
 	);
 	expect(Math.max(...middles) - Math.min(...middles)).toBeLessThan(6);
-});
-
-test("a phone can reach every page from the bottom bar", async ({ page }) => {
-	await page.setViewportSize({ width: 320, height: 640 });
-	await page.goto("/");
-	const links = page
-		.getByRole("navigation", { name: "Playground pages" })
-		.getByRole("link");
-	await expect(links).toHaveCount(6);
-	for (const link of await links.all()) {
-		await expect(link).toBeInViewport({ ratio: 1 });
-	}
-	await links.last().click();
-	await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-		"Filters: what we found",
-	);
-});
-
-test("section links move between the filter pages", async ({ page }) => {
-	await page.goto("/#/filters");
-	const nav = page.getByRole("navigation", { name: "Filters" });
-	for (const name of ["Filter bar", "Cards and list"]) {
-		await nav.getByRole("link", { name }).click();
-		await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
-		await expect(nav.locator("[aria-current=page]")).toHaveText(name);
-		await expect(page.locator("[aria-current=true]")).toHaveText("Filters");
-	}
 });
 
 for (const mode of ["light", "dark", "forced"] as const) {

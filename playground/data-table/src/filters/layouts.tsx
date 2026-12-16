@@ -6,6 +6,7 @@
 import * as React from "react";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
+import Chip from "@mui/material/Chip";
 import IconButton from "@mui/material/IconButton";
 import List from "@mui/material/List";
 import ListItem from "@mui/material/ListItem";
@@ -239,14 +240,22 @@ interface FieldValuesProps extends FieldValueOptions {
 function FieldValues(props: FieldValuesProps) {
 	const { clash, filters, fieldNames, markFiltered } = props;
 	return (
-		<dl className={styles.fieldValues}>
+		<dl
+			className={`${styles.fieldValues} ${fieldNames ? "" : styles.fieldTags}`}
+		>
 			{filters.fields.map((field) => (
 				<div key={field.id}>
 					<dt className={fieldNames ? undefined : appStyles.visuallyHidden}>
 						{field.label}
 						{markFiltered && filters.conditions[field.id] && " (filtered)"}:{" "}
 					</dt>
-					<dd>{field.getValue(clash)}</dd>
+					<dd>
+						{fieldNames ? (
+							field.getValue(clash)
+						) : (
+							<Chip size="small" label={field.getValue(clash)} />
+						)}
+					</dd>
 				</div>
 			))}
 		</dl>
