@@ -13,6 +13,17 @@ const pages = [
 	{ hash: "#/selection", link: "Selection", heading: "Selection" },
 	{ hash: "#/indent", link: "Indent", heading: "Indent" },
 	{ hash: "#/table", link: "Full table", heading: "Full table" },
+	{ hash: "#/filters", link: "Filters", heading: "Filters: what we found" },
+];
+
+const allPages = [
+	...pages,
+	{ hash: "#/filters/bar", link: "Filter bar", heading: "Filter bar" },
+	{
+		hash: "#/filters/layouts",
+		link: "Cards and list",
+		heading: "Cards and list",
+	},
 ];
 
 /** The option (title, text and table) with this heading, inside one question. */
@@ -41,7 +52,7 @@ test("bottom nav moves between pages", async ({ page }) => {
 	}
 	await page.goBack();
 	await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-		"Full table",
+		"Filters: what we found",
 	);
 });
 
@@ -144,7 +155,7 @@ for (const mode of ["light", "dark", "forced"] as const) {
 			colorScheme: mode === "dark" ? "dark" : "light",
 			forcedColors: mode === "forced" ? "active" : "none",
 		});
-		for (const { hash, link, heading } of pages) {
+		for (const { hash, link, heading } of allPages) {
 			await page.goto(`/${hash}`);
 			await page.reload();
 			await expect(
@@ -153,7 +164,7 @@ for (const mode of ["light", "dark", "forced"] as const) {
 			await page.evaluate(() => document.fonts.ready);
 			await page.screenshot({
 				fullPage: true,
-				path: `${testInfo.config.rootDir}/../node_modules/.tmp/shots/${mode}-page-${link.replace(" ", "-")}.png`,
+				path: `${testInfo.config.rootDir}/../node_modules/.tmp/shots/${mode}-page-${link.replaceAll(" ", "-")}.png`,
 			});
 			const { violations } = await new AxeBuilder({ page }).analyze();
 			expect
@@ -177,7 +188,7 @@ test("fits a phone-width screen without sideways page scrolling", async ({
 	page,
 }) => {
 	await page.setViewportSize({ width: 320, height: 640 });
-	for (const { hash, link } of pages) {
+	for (const { hash, link } of allPages) {
 		await page.goto(`/${hash}`);
 		await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 		const overflow = await page.evaluate(

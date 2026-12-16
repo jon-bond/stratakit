@@ -1,0 +1,330 @@
+/*---------------------------------------------------------------------------------------------
+ * Copyright (c) Bentley Systems, Incorporated. All rights reserved.
+ * See LICENSE.md in the project root for license terms and full copyright notice.
+ *--------------------------------------------------------------------------------------------*/
+
+/* Section links ------------------------------------------------------------ */
+
+.sectionNav {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--stratakit-space-200);
+	margin-block-end: var(--stratakit-space-600);
+
+	/* Every button gets a border here, so the current one needs something else. */
+	@media (forced-colors: active) {
+		[aria-current="page"] {
+			forced-color-adjust: none;
+			background-color: SelectedItem;
+			color: SelectedItemText;
+		}
+	}
+}
+
+/* App shell ---------------------------------------------------------------- */
+
+.shell {
+	overflow: clip;
+	background-color: var(--stratakit-color-bg-page-base);
+	border: 1px solid var(--stratakit-color-border-neutral-base);
+	border-radius: var(--stratakit-radius-md);
+}
+
+.shellHeader {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--stratakit-space-300);
+	min-block-size: 56px;
+	padding-inline: var(--stratakit-space-400);
+	padding-block: var(--stratakit-space-200);
+	border-block-end: 1px solid var(--stratakit-color-border-neutral-muted);
+}
+
+.shellDivider {
+	block-size: 1rem;
+}
+
+/* Stops the page jumping as results come and go. */
+.shellBody {
+	min-block-size: 34rem;
+	padding: var(--stratakit-space-400);
+}
+
+.demo {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--stratakit-space-200) var(--stratakit-space-600);
+	padding: var(--stratakit-space-300) var(--stratakit-space-400);
+	border: 1px dashed var(--stratakit-color-border-neutral-base);
+	border-radius: var(--stratakit-radius-md);
+}
+
+/* Results ------------------------------------------------------------------ */
+
+.results {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--stratakit-space-300);
+}
+
+.bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--stratakit-space-300);
+}
+
+.titleLine {
+	flex: 1 1 auto;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--stratakit-space-100) var(--stratakit-space-300);
+}
+
+.title:focus {
+	outline: none;
+}
+
+.countLine {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 var(--stratakit-space-100);
+	font-variant-numeric: tabular-nums;
+}
+
+.end {
+	margin-inline-start: auto;
+}
+
+.tools {
+	flex: 1 1 100%;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--stratakit-space-200) var(--stratakit-space-300);
+}
+
+/* Shares the title's line while there is room for both. */
+.toolsEnd {
+	flex: 0 1 auto;
+}
+
+.search {
+	/* A width, not a flex basis, so the tools' natural width includes all of it. */
+	inline-size: 15rem;
+	max-inline-size: 100%;
+}
+
+/* No keyboard, no use for a key. */
+@media (hover: none) {
+	.shortcut {
+		display: none;
+	}
+}
+
+.quickFilter {
+	margin: 0;
+}
+
+.chips,
+.chipList {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--stratakit-space-200);
+}
+
+.chipList {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.popover {
+	display: grid;
+	gap: var(--stratakit-space-400);
+	min-inline-size: 11rem;
+	max-inline-size: 18rem;
+	padding: var(--stratakit-space-400);
+}
+
+.start {
+	justify-self: start;
+}
+
+.fieldHeader {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--stratakit-space-100);
+}
+
+/* IDs have a hyphen, where they would otherwise break. */
+.idCell {
+	white-space: nowrap;
+}
+
+.empty {
+	display: grid;
+	justify-items: start;
+	gap: var(--stratakit-space-300);
+	padding: var(--stratakit-space-600) var(--stratakit-space-400);
+}
+
+/* Cards and list ----------------------------------------------------------- */
+
+.cards {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+	gap: var(--stratakit-space-400);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.card {
+	block-size: 100%;
+}
+
+.cardContent {
+	display: grid;
+	gap: var(--stratakit-space-100);
+}
+
+.fieldValues {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--stratakit-space-100) var(--stratakit-space-400);
+	margin: 0;
+	color: var(--stratakit-color-text-neutral-secondary);
+
+	> div {
+		min-inline-size: 8rem;
+	}
+
+	dt,
+	dd {
+		display: inline;
+		margin: 0;
+	}
+
+	dd {
+		color: var(--stratakit-color-text-neutral-primary);
+	}
+}
+
+.listItem {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--stratakit-space-100) var(--stratakit-space-400);
+}
+
+.listId {
+	min-inline-size: 3rem;
+	font-weight: 600;
+}
+
+.listElements {
+	flex: 1 1 12rem;
+}
+
+/* Discovery ---------------------------------------------------------------- */
+
+.callout {
+	display: grid;
+	gap: var(--stratakit-space-200);
+	padding: var(--stratakit-space-600);
+	background-color: var(--stratakit-color-bg-accent-muted);
+	border: 1px solid var(--stratakit-color-border-accent-base);
+	border-radius: var(--stratakit-radius-md);
+}
+
+.barGroups {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr));
+	gap: var(--stratakit-space-600);
+}
+
+.track {
+	min-inline-size: 5rem;
+	block-size: 0.5rem;
+	background-color: var(--stratakit-color-bg-mono-muted);
+	border-radius: var(--stratakit-radius-sm);
+
+	@media (forced-colors: active) {
+		border: 1px solid CanvasText;
+	}
+}
+
+.fill {
+	block-size: 100%;
+	inline-size: calc(var(--share) * 100%);
+	background-color: var(--stratakit-color-bg-accent-base);
+	border-radius: inherit;
+
+	@media (forced-colors: active) {
+		forced-color-adjust: none;
+		background-color: CanvasText;
+	}
+}
+
+.barCell {
+	inline-size: 35%;
+}
+
+.shareCell {
+	inline-size: 6rem;
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+
+.flow {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+	gap: var(--stratakit-space-600);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.flowStep {
+	display: grid;
+	align-content: start;
+	gap: var(--stratakit-space-300);
+	padding: var(--stratakit-space-400);
+	background-color: var(--stratakit-color-bg-page-base);
+	border: 1px solid var(--stratakit-color-border-neutral-muted);
+	border-radius: var(--stratakit-radius-md);
+}
+
+.plainList {
+	display: grid;
+	gap: var(--stratakit-space-200);
+	margin: 0;
+	padding-inline-start: var(--stratakit-space-500);
+}
+
+.terms {
+	display: grid;
+	grid-template-columns: minmax(6rem, auto) minmax(0, 1fr);
+	gap: var(--stratakit-space-300) var(--stratakit-space-600);
+	margin: 0;
+
+	dt {
+		font-weight: 600;
+	}
+
+	dd {
+		margin: 0;
+		max-inline-size: 45rem;
+		color: var(--stratakit-color-text-neutral-secondary);
+	}
+}
+
+.actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--stratakit-space-300);
+}

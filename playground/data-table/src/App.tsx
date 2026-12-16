@@ -5,12 +5,14 @@
 import * as React from "react";
 import BottomNavigation from "@mui/material/BottomNavigation";
 import BottomNavigationAction from "@mui/material/BottomNavigationAction";
+import { svgFilterLarge } from "@stratakit/icons/filter";
 import { svgHomeLarge } from "@stratakit/icons/home";
 import { svgSelectionLarge } from "@stratakit/icons/selection";
 import { svgSortingLarge } from "@stratakit/icons/sorting";
 import { svgTableLarge } from "@stratakit/icons/table";
 import { svgTreeNavigateDownLarge } from "@stratakit/icons/tree-navigate-down";
 import { Icon } from "@stratakit/mui";
+import { filterRoutes } from "./filters/FiltersSection.tsx";
 import {
 	FullTablePage,
 	IndentPage,
@@ -49,9 +51,19 @@ const pages = [
 	},
 ];
 
+const navItems = [
+	...pages,
+	{ hash: "#/filters", label: "Filters", icon: svgFilterLarge },
+];
+
+const routes = [
+	...pages.map((page) => ({ ...page, navHash: page.hash })),
+	...filterRoutes,
+];
+
 export default function App() {
 	const hash = React.useSyncExternalStore(subscribeToHash, () => location.hash);
-	const page = pages.find((candidate) => candidate.hash === hash) ?? pages[0];
+	const page = routes.find((candidate) => candidate.hash === hash) ?? routes[0];
 	const mainRef = React.useRef<HTMLElement>(null);
 
 	React.useEffect(() => {
@@ -73,8 +85,8 @@ export default function App() {
 				<page.Page key={page.hash} />
 			</main>
 			<nav aria-label="Playground pages" className={styles.nav}>
-				<BottomNavigation value={page.hash}>
-					{pages.map(({ hash, label, icon }) => (
+				<BottomNavigation value={page.navHash}>
+					{navItems.map(({ hash, label, icon }) => (
 						<BottomNavigationAction
 							key={hash}
 							value={hash}

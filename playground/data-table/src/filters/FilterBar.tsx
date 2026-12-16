@@ -1,0 +1,256 @@
+/*---------------------------------------------------------------------------------------------
+ * Copyright (c) Bentley Systems, Incorporated. All rights reserved.
+ * See LICENSE.md in the project root for license terms and full copyright notice.
+ *--------------------------------------------------------------------------------------------*/
+import * as React from "react";
+import { flushSync } from "react-dom";
+import Button from "@mui/material/Button";
+import Checkbox from "@mui/material/Checkbox";
+import Chip from "@mui/material/Chip";
+import FormControlLabel from "@mui/material/FormControlLabel";
+import IconButton from "@mui/material/IconButton";
+import InputAdornment from "@mui/material/InputAdornment";
+import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
+import { svgDismiss } from "@stratakit/icons/dismiss";
+import { svgFilter } from "@stratakit/icons/filter";
+import { svgSearch } from "@stratakit/icons/search";
+import { Icon } from "@stratakit/mui";
+import { FieldChecklist, FilterPopover } from "./FilterPopover.tsx";
+import { describeValues } from "./useCollectionFilters.ts";
+import { findShortcut, useFindShortcut } from "./useFindShortcut.ts";
+
+import type { CollectionFilters, FilterField } from "./useCollectionFilters.ts";
+
+import appStyles from "../App.module.css";
+import styles from "./filters.module.css";
+
+interface SearchFieldProps {
+	label: string;
+	value: string;
+	onChange: (value: string) => void;
+	/** Whether ⌘F or Ctrl+F comes here. At most one field on a page. */
+	shortcut: boolean;
+}
+
+export function SearchField(props: SearchFieldProps) {
+	const { label, value, onChange, shortcut } = props;
+	const inputRef = React.useRef<HTMLInputElement>(null);
+	useFindShortcut(inputRef, shortcut);
+
+	return (
+		<TextField
+			className={styles.search}
+			label={<span className={appStyles.visuallyHidden}>{label}</span>}
+			placeholder={`${label}…`}
+			type="search"
+			value={value}
+			onChange={(event) => onChange(event.target.value)}
+			inputRef={inputRef}
+			slotProps={{
+				htmlInput: {
+					"aria-keyshortcuts": shortcut ? findShortcut.aria : undefined,
+				},
+				input: {
+					startAdornment: (
+						<InputAdornment position="start">
+							<Icon href={svgSearch} />
+						</InputAdornment>
+					),
+					endAdornment: value ? (
+						<InputAdornment position="end">
+							<IconButton
+								label="Clear search"
+								size="small"
+								onClick={() => {
+									onChange("");
+									inputRef.current?.focus();
+								}}
+							>
+								<Icon href={svgDismiss} />
+							</IconButton>
+						</InputAdornment>
+					) : (
+						shortcut && (
+							<InputAdornment position="end" className={styles.shortcut}>
+								<Typography variant="body-sm" render={<kbd />} aria-hidden>
+									{findShortcut.label}
+								</Typography>
+							</InputAdornment>
+						)
+					),
+				},
+			}}
+		/>
+	);
+}
+
+interface QuickFilterProps<T> {
+	label: string;
+	filters: CollectionFilters<T>;
+	fieldId: string;
+	value: string;
+}
+
+/**
+ * A shortcut to one condition, not a condition of its own. It is ticked whenever
+ * the field has exactly this value, however that came about.
+ */
+export function QuickFilter<T>(props: QuickFilterProps<T>) {
+	const { label, filters, fieldId, value } = props;
+	const chosen = filters.conditions[fieldId] ?? [];
+	const checked = chosen.length === 1 && chosen[0] === value;
+	return (
+		<FormControlLabel
+			className={styles.quickFilter}
+			label={label}
+			control={
+				<Checkbox
+					checked={checked}
+					onChange={() => filters.setValues(fieldId, checked ? [] : [value])}
+				/>
+			}
+		/>
+	);
+}
+
+interface FilterButtonProps<T> {
+	ref: React.Ref<HTMLButtonElement>;
+	/** What is being filtered, such as "clashes". */
+	noun: string;
+	filters: CollectionFilters<T>;
+	countText: string;
+}
+
+export function FilterButton<T>(props: FilterButtonProps<T>) {
+	const { ref, noun, filters, countText } = props;
+	const [anchorEl, setAnchorEl] = React.useState<Element | null>(null);
+	const headingId = React.useId();
+	// Fields, not ticks, so the number matches the chips.
+	const count = Object.keys(filters.conditions).length;
+	return (
+		<>
+			<Button
+				ref={ref}
+				startIcon={<Icon href={svgFilter} />}
+				aria-haspopup="dialog"
+				aria-expanded={Boolean(anchorEl)}
+				onClick={(event) => setAnchorEl(event.currentTarget)}
+			>
+				{count ? `Filter (${count})` : "Filter"}
+			</Button>
+			<FilterPopover
+				open={Boolean(anchorEl)}
+				anchorEl={anchorEl}
+				onClose={() => setAnchorEl(null)}
+				align="right"
+				countText={countText}
+				aria-labelledby={headingId}
+			>
+				<div>
+					<Typography
+						id={headingId}
+						variant="subtitle-md"
+						render={<h2 />}
+						className={appStyles.heading}
+					>
+						Filter {noun}
+					</Typography>
+					<Typography color="textSecondary">
+						Any value within a field, all fields together.
+					</Typography>
+				</div>
+				{filters.fields.map((field) => (
+					<FieldChecklist key={field.id} field={field} filters={filters} />
+				))}
+				<Button className={styles.start} onClick={filters.clearConditions}>
+					Clear filters
+				</Button>
+			</FilterPopover>
+		</>
+	);
+}
+
+interface FilterChipsProps<T> {
+	filters: CollectionFilters<T>;
+	countText: string;
+	/** Takes focus when the chip or button that had it goes away. */
+	filterButtonRef: React.RefObject<HTMLButtonElement | null>;
+}
+
+export function FilterChips<T>(props: FilterChipsProps<T>) {
+	const { filters, countText, filterButtonRef } = props;
+	const listRef = React.useRef<HTMLUListElement>(null);
+
+	const [editing, setEditing] = React.useState<{
+		field: FilterField<T>;
+		anchorEl: Element;
+	} | null>(null);
+	const [open, setOpen] = React.useState(false);
+
+	// Unticking the last value would remove the chip its own list hangs from, so
+	// the chip stays until the list closes.
+	const shown = filters.fields.filter(
+		(field) => filters.conditions[field.id] || field.id === editing?.field.id,
+	);
+	if (!shown.length) return null;
+
+	const remove = (field: FilterField<T>) => {
+		const index = shown.indexOf(field);
+		flushSync(() => filters.setValues(field.id, []));
+		const labels = listRef.current?.querySelectorAll<HTMLElement>(
+			"li button:first-of-type",
+		);
+		const next = labels?.[Math.min(index, labels.length - 1)];
+		(next ?? filterButtonRef.current)?.focus();
+	};
+
+	return (
+		<div className={styles.chips}>
+			<ul
+				ref={listRef}
+				// Safari drops the list role when a list has no bullets.
+				role="list"
+				aria-label="Filters that are on"
+				className={styles.chipList}
+			>
+				{shown.map((field) => (
+					<li key={field.id}>
+						<Chip
+							variant="outlined"
+							label={`${field.label}: ${describeValues(field, filters.conditions[field.id] ?? [])}`}
+							deleteLabel="Remove"
+							onClick={(event) => {
+								setEditing({ field, anchorEl: event.currentTarget });
+								setOpen(true);
+							}}
+							onDelete={() => remove(field)}
+						/>
+					</li>
+				))}
+			</ul>
+			<Button
+				onClick={() => {
+					filters.clearConditions();
+					filterButtonRef.current?.focus();
+				}}
+			>
+				Clear filters
+			</Button>
+			<FilterPopover
+				open={open}
+				anchorEl={editing?.anchorEl ?? null}
+				onClose={() => setOpen(false)}
+				onClosed={() => {
+					const emptied = editing && !filters.conditions[editing.field.id];
+					setEditing(null);
+					if (emptied) filterButtonRef.current?.focus();
+				}}
+				countText={countText}
+				aria-label={editing ? `${editing.field.label} filter` : undefined}
+			>
+				{editing && <FieldChecklist field={editing.field} filters={filters} />}
+			</FilterPopover>
+		</div>
+	);
+}

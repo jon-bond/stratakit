@@ -30,6 +30,14 @@
 	min-block-size: var(--nav-size);
 	background-color: var(--stratakit-color-bg-page-base);
 	border-block-start: 1px solid var(--stratakit-color-border-neutral-muted);
+
+	/* Fits all six links on a phone. */
+	@media (width < 32rem) {
+		a {
+			min-inline-size: 0;
+			padding-inline: 0;
+		}
+	}
 }
 
 .pageHeader {
@@ -68,6 +76,10 @@
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr));
 	gap: var(--stratakit-space-800) var(--stratakit-space-600);
+}
+
+.optionsStacked {
+	grid-template-columns: minmax(0, 1fr);
 }
 
 /* Title, text and table share rows, so the tables line up for comparison. */

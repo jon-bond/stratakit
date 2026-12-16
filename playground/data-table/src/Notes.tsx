@@ -58,6 +58,23 @@ const undecided = [
 
 export function Notes() {
 	return (
+		<NotesGrid
+			shownTitle="What this shows"
+			shown={shown}
+			undecided={undecided}
+		/>
+	);
+}
+
+interface NotesGridProps {
+	shownTitle: string;
+	shown: NoteProps[];
+	undecided: NoteProps[];
+}
+
+export function NotesGrid(props: NotesGridProps) {
+	const { shownTitle, shown, undecided } = props;
+	return (
 		<div className={styles.notes}>
 			<section className={styles.note}>
 				<Typography
@@ -65,7 +82,7 @@ export function Notes() {
 					render={<h2 />}
 					className={styles.heading}
 				>
-					What this shows
+					{shownTitle}
 				</Typography>
 				<ul className={styles.noteList}>
 					{shown.map((note) => (
