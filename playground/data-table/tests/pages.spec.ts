@@ -7,13 +7,36 @@ import { AxeBuilder } from "../../../apps/test-app/node_modules/@axe-core/playwr
 
 import type { Page } from "@playwright/test";
 
-const pages = [
-	{ hash: "#/", link: "Start", heading: "Data table: before and after" },
-	{ hash: "#/sorting", link: "Sorting", heading: "Sorting" },
-	{ hash: "#/selection", link: "Selection", heading: "Selection" },
-	{ hash: "#/indent", link: "Indent", heading: "Indent" },
-	{ hash: "#/table", link: "Full table", heading: "Full table" },
+const sections = [
+	{
+		name: "Data tables",
+		pages: [
+			{ hash: "#/", link: "Start", heading: "Data table: before and after" },
+			{ hash: "#/sorting", link: "Sorting", heading: "Sorting" },
+			{ hash: "#/selection", link: "Selection", heading: "Selection" },
+			{ hash: "#/indent", link: "Indent", heading: "Indent" },
+			{ hash: "#/table", link: "Full table", heading: "Full table" },
+		],
+	},
+	{
+		name: "Filters",
+		pages: [
+			{
+				hash: "#/filters",
+				link: "Discovery",
+				heading: "Filters: what we found",
+			},
+			{ hash: "#/filters/bar", link: "Filter bar", heading: "Filter bar" },
+			{
+				hash: "#/filters/layouts",
+				link: "Cards and list",
+				heading: "Cards and list",
+			},
+		],
+	},
 ];
+
+const allPages = sections.flatMap((section) => section.pages);
 
 /** The option (title, text and table) with this heading, inside one question. */
 const option = (page: Page, opts: { question: string; title: string }) =>
@@ -26,23 +49,58 @@ const option = (page: Page, opts: { question: string; title: string }) =>
 		})
 		.last();
 
-test("bottom nav moves between pages", async ({ page }) => {
-	await page.goto("/");
-	const nav = page.getByRole("navigation", { name: "Playground pages" });
-	for (const { hash, link, heading } of [...pages.slice(1), pages[0]]) {
-		await nav.getByRole("link", { name: link, exact: true }).click();
+for (const width of [1380, 320]) {
+	test(`links reach every page at ${width}px`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 720 });
+		await page.goto("/#/filters/bar");
+		const bottom = page.getByRole("navigation", { name: "Prototypes" });
+		await expect(bottom.getByRole("link")).toHaveCount(sections.length);
+		for (const { name, pages } of sections) {
+			const bottomLink = bottom.getByRole("link", { name, exact: true });
+			await expect(bottomLink).toBeInViewport({ ratio: 1 });
+			await bottomLink.click();
+			await expect(page).toHaveURL(new RegExp(`${pages[0].hash}$`));
+			const nav = page.getByRole("navigation", { name: `${name} pages` });
+			await expect(nav.getByRole("link")).toHaveCount(pages.length);
+			for (const { hash, link, heading } of [...pages.slice(1), pages[0]]) {
+				const sectionLink = nav.getByRole("link", { name: link, exact: true });
+				await expect(sectionLink).toBeInViewport({ ratio: 1 });
+				await sectionLink.click();
+				await expect(
+					page.getByRole("heading", { level: 1, name: heading, exact: true }),
+				).toBeVisible();
+				await expect(page).toHaveURL(new RegExp(`${hash}$`));
+				await expect(page).toHaveTitle(`${link} – ${name} – Playground`);
+				await expect(page.getByRole("main")).toBeFocused();
+				await expect(nav.locator("[aria-current=page]")).toHaveText(link);
+				await expect(bottom.locator("[aria-current=true]")).toHaveText(name);
+			}
+		}
+		await page.goBack();
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+			"Cards and list",
+		);
+	});
+}
+
+test("the playground index links to each prototype and back", async ({
+	page,
+}) => {
+	await page.goto("/playground");
+	for (const { card, heading } of [
+		{ card: "Data tables", heading: "Data table: before and after" },
+		{ card: "Filters", heading: "Filters: what we found" },
+	]) {
 		await expect(
-			page.getByRole("heading", { level: 1, name: heading, exact: true }),
-		).toBeVisible();
-		await expect(page).toHaveURL(new RegExp(`${hash}$`));
-		await expect(page).toHaveTitle(new RegExp(`^${link}`));
-		await expect(page.getByRole("main")).toBeFocused();
-		await expect(nav.locator("[aria-current=true]")).toHaveText(link);
+			page.getByRole("article").filter({ hasText: card }).first(),
+		).toHaveAttribute("data-state", "up");
+		await page.getByRole("link", { name: card, exact: true }).click();
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
+		await page.getByRole("link", { name: "All prototypes" }).click();
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+			"Playground",
+		);
 	}
-	await page.goBack();
-	await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-		"Full table",
-	);
 });
 
 test("sorting options differ as described", async ({ page }) => {
@@ -144,7 +202,7 @@ for (const mode of ["light", "dark", "forced"] as const) {
 			colorScheme: mode === "dark" ? "dark" : "light",
 			forcedColors: mode === "forced" ? "active" : "none",
 		});
-		for (const { hash, link, heading } of pages) {
+		for (const { hash, link, heading } of allPages) {
 			await page.goto(`/${hash}`);
 			await page.reload();
 			await expect(
@@ -153,7 +211,7 @@ for (const mode of ["light", "dark", "forced"] as const) {
 			await page.evaluate(() => document.fonts.ready);
 			await page.screenshot({
 				fullPage: true,
-				path: `${testInfo.config.rootDir}/../node_modules/.tmp/shots/${mode}-page-${link.replace(" ", "-")}.png`,
+				path: `${testInfo.config.rootDir}/../node_modules/.tmp/shots/${mode}-page-${link.replaceAll(" ", "-")}.png`,
 			});
 			const { violations } = await new AxeBuilder({ page }).analyze();
 			expect
@@ -177,7 +235,7 @@ test("fits a phone-width screen without sideways page scrolling", async ({
 	page,
 }) => {
 	await page.setViewportSize({ width: 320, height: 640 });
-	for (const { hash, link } of pages) {
+	for (const { hash, link } of allPages) {
 		await page.goto(`/${hash}`);
 		await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 		const overflow = await page.evaluate(

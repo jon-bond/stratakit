@@ -34,7 +34,7 @@ export function StartPage() {
 			<PageHeader title="Data table: before and after">
 				Today, StrataKit's Table has one example per feature and no nested rows.
 				The proposal is one table with sub-rows, selection and sorting together.
-				Use the bar at the bottom to try the options behind it.
+				Use the links above to try the options behind it.
 			</PageHeader>
 
 			<Question title="Before: one feature per example">
@@ -283,7 +283,7 @@ interface PageHeaderProps {
 	children: React.ReactNode;
 }
 
-function PageHeader(props: PageHeaderProps) {
+export function PageHeader(props: PageHeaderProps) {
 	const { title, children } = props;
 	return (
 		<header className={styles.pageHeader}>
@@ -305,7 +305,7 @@ interface QuestionProps {
 	children: React.ReactNode;
 }
 
-function Question(props: QuestionProps) {
+export function Question(props: QuestionProps) {
 	const { title, text, children } = props;
 	return (
 		<section className={styles.question}>
@@ -324,8 +324,23 @@ function Question(props: QuestionProps) {
 	);
 }
 
-function Options(props: { children: React.ReactNode }) {
-	return <div className={styles.options}>{props.children}</div>;
+interface OptionsProps {
+	/** One option per line, for options that need the full width. */
+	stacked?: boolean;
+	children: React.ReactNode;
+}
+
+export function Options(props: OptionsProps) {
+	const { stacked, children } = props;
+	return (
+		<div
+			className={
+				stacked ? `${styles.options} ${styles.optionsStacked}` : styles.options
+			}
+		>
+			{children}
+		</div>
+	);
 }
 
 interface OptionProps {
@@ -337,7 +352,7 @@ interface OptionProps {
 	children: (headingId: string) => React.ReactNode;
 }
 
-function Option(props: OptionProps) {
+export function Option(props: OptionProps) {
 	const { title, text, current, children } = props;
 	const headingId = React.useId();
 	return (
