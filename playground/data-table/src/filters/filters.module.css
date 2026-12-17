@@ -373,13 +373,15 @@
 	justify-items: start;
 	gap: var(--stratakit-space-200);
 
-	&:has(.outcomeText:empty) {
+	&:where(:has(.outcomeText:empty)) {
 		display: none;
 	}
 }
 
-.outcomeText:focus {
-	outline: none;
+.outcomeText {
+	&:where(:focus) {
+		outline: none;
+	}
 }
 
 .suggestions {
