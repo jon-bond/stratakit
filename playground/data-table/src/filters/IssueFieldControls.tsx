@@ -6,6 +6,7 @@
 // same string conditions as the checklists, so chips and headers stay in sync.
 import * as React from "react";
 import Autocomplete from "@mui/material/Autocomplete";
+import Chip from "@mui/material/Chip";
 import FormControl from "@mui/material/FormControl";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import FormLabel from "@mui/material/FormLabel";
@@ -56,6 +57,7 @@ function IssueFieldControl(props: IssueFieldControlProps) {
 function AssigneeFilter(props: IssueFieldControlProps) {
 	const { field, filters } = props;
 	const [input, setInput] = React.useState("");
+	const [wantsOpen, setWantsOpen] = React.useState(false);
 	const hintId = React.useId();
 
 	const chosen = (filters.conditions[field.id] ?? [])
@@ -71,10 +73,17 @@ function AssigneeFilter(props: IssueFieldControlProps) {
 				autoHighlight
 				disableCloseOnSelect
 				filterSelectedOptions
+				// The chosen accounts are listed below the box, where each can be removed.
+				renderValue={() => null}
 				// The search is already done, so the list needs no filtering of its own.
 				filterOptions={(all) => all}
 				options={options}
 				value={chosen}
+				// Open only while there is something typed. Otherwise a hidden list would
+				// take the first Escape, and the filter would seem not to close.
+				open={wantsOpen && input !== ""}
+				onOpen={() => setWantsOpen(true)}
+				onClose={() => setWantsOpen(false)}
 				inputValue={input}
 				onInputChange={(_, text, reason) => {
 					// Picking an option clears the box, so keep what was typed.
@@ -89,7 +98,7 @@ function AssigneeFilter(props: IssueFieldControlProps) {
 				getOptionKey={(account) => account.id}
 				getOptionLabel={describeAccount}
 				isOptionEqualToValue={(a, b) => a.id === b.id}
-				noOptionsText={input.trim() ? "No accounts found" : "Type to search"}
+				noOptionsText="No accounts found"
 				renderOption={(optionProps, account) => {
 					const { key, ...rest } = optionProps as typeof optionProps & {
 						key: string;
@@ -134,6 +143,32 @@ function AssigneeFilter(props: IssueFieldControlProps) {
 			<Typography id={hintId} variant="body-sm" color="textSecondary">
 				Matches names and logins. Duplicate names have different logins.
 			</Typography>
+			{chosen.length > 0 && (
+				<ul
+					// Safari drops the list role when a list has no bullets.
+					role="list"
+					aria-label="Chosen accounts"
+					className={styles.chipList}
+				>
+					{chosen.map((account) => (
+						<li key={account.id}>
+							<Chip
+								variant="outlined"
+								label={describeAccount(account)}
+								deleteLabel="Remove"
+								onDelete={() =>
+									filters.setValues(
+										field.id,
+										chosen
+											.filter(({ id }) => id !== account.id)
+											.map(({ id }) => id),
+									)
+								}
+							/>
+						</li>
+					))}
+				</ul>
+			)}
 		</FormControl>
 	);
 }
