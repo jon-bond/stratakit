@@ -24,14 +24,17 @@ jobs:
     if: github.repository == 'jon-bond/stratakit' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
 
+    # For the Rebind values below, which are stored on this environment.
+    environment: github-pages
+
     defaults:
       run:
         working-directory: playground/data-table
 
-    # Rebind feedback widget, set as repository variables. Unset, the widget disables itself.
+    # Rebind feedback widget, renamed to the prefix Vite exposes. Unset, the widget disables itself.
     env:
-      VITE_REBIND_SHARE_TOKEN: ${{ vars.VITE_REBIND_SHARE_TOKEN }}
-      VITE_REBIND_API_URL: ${{ vars.VITE_REBIND_API_URL }}
+      VITE_REBIND_SHARE_TOKEN: ${{ secrets.PUBLIC_REBIND_SHARE_TOKEN }}
+      VITE_REBIND_API_URL: ${{ vars.PUBLIC_REBIND_API_URL }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
