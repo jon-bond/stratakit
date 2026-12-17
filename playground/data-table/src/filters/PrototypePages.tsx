@@ -17,7 +17,7 @@ import { ClashResults } from "./ClashResults.tsx";
 import {
 	clashes,
 	clashFields,
-	getSpan,
+	isInSpan,
 	matchesClash,
 	spans,
 } from "./clashes.ts";
@@ -215,7 +215,7 @@ function useClashFilters(conditions?: Conditions) {
 		records: clashes,
 		fields: clashFields,
 		matchesSearch: matchesClash,
-		getScope: getSpan,
+		isInScope: isInSpan,
 		initialScope: spans[0],
 		initialConditions: conditions,
 	});

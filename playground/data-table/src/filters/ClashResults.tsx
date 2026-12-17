@@ -47,6 +47,10 @@ export interface ClashResultsProps extends Partial<FieldValueOptions> {
 	switchLabels?: "icons" | "both";
 	switchPlacement?: "bar" | "title";
 	headingLevel?: 2 | 4;
+	/** What chose these clashes, shown after the count. */
+	source?: string;
+	/** For moving focus here, after something else has changed the results. */
+	titleRef?: React.RefObject<HTMLHeadingElement | null>;
 	/** Whether ⌘F or Ctrl+F goes to this search. At most one on a page. */
 	shortcut?: boolean;
 	hideType?: boolean;
@@ -65,6 +69,8 @@ export function ClashResults(props: ClashResultsProps) {
 		fieldNames = true,
 		markFiltered = false,
 		headingLevel = 2,
+		source = "From model",
+		titleRef: titleRefProp,
 		shortcut = false,
 		hideType = false,
 		failed = false,
@@ -72,7 +78,8 @@ export function ClashResults(props: ClashResultsProps) {
 	} = props;
 
 	const titleId = React.useId();
-	const titleRef = React.useRef<HTMLHeadingElement>(null);
+	const ownTitleRef = React.useRef<HTMLHeadingElement>(null);
+	const titleRef = titleRefProp ?? ownTitleRef;
 	const filterButtonRef = React.useRef<HTMLButtonElement>(null);
 
 	const { matches, total, scope } = filters;
@@ -104,7 +111,7 @@ export function ClashResults(props: ClashResultsProps) {
 					</Typography>
 					<div className={styles.countLine}>
 						<Typography role="status">{countText}</Typography>
-						<Typography color="textSecondary">· From model</Typography>
+						<Typography color="textSecondary">· {source}</Typography>
 					</div>
 					{switchPlacement === "title" && (
 						<div className={styles.end}>{layoutSwitch}</div>
