@@ -210,7 +210,7 @@ export function LayoutsPage() {
 
 // ----------------------------------------------------------------------------
 
-function useClashFilters(conditions?: Conditions) {
+export function useClashFilters(conditions?: Conditions) {
 	return useCollectionFilters({
 		records: clashes,
 		fields: clashFields,

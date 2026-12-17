@@ -91,6 +91,7 @@
 
 /* Shares the title's line while there is room for both. */
 .toolsEnd {
+	max-inline-size: 100%;
 	flex: 0 1 auto;
 }
 
@@ -317,4 +318,65 @@
 	display: flex;
 	flex-wrap: wrap;
 	gap: var(--stratakit-space-300);
+}
+
+/* Ask for filters ---------------------------------------------------------- */
+
+.askField {
+	inline-size: 26rem;
+	max-inline-size: 100%;
+	min-inline-size: 0;
+}
+
+.askGroup {
+	padding: var(--stratakit-space-200) var(--stratakit-space-300);
+	border-block-end: 1px solid var(--stratakit-color-border-neutral-muted);
+}
+
+.askOptions {
+	padding: 0;
+	margin: 0;
+}
+
+.askOption {
+	display: grid;
+	gap: var(--stratakit-space-100);
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+
+.outcome {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--stratakit-space-200);
+
+	&:where(:has(.outcomeText:empty)) {
+		display: none;
+	}
+}
+
+.outcomeText {
+	&:where(:focus) {
+		outline: none;
+	}
+}
+
+.suggestions {
+	display: grid;
+	gap: var(--stratakit-space-200);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+/* Dashed and labelled, so a suggestion doesn't read as a filter that is on. */
+.suggestion {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--stratakit-space-200) var(--stratakit-space-400);
+	padding: var(--stratakit-space-200) var(--stratakit-space-300);
+	border: 1px dashed var(--stratakit-color-border-neutral-base);
+	border-radius: var(--stratakit-radius-md);
 }
