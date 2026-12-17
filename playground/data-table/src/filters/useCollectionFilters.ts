@@ -11,6 +11,34 @@ export interface FilterField<T> {
 	/** In the order they are listed and named. */
 	values: string[];
 	getValue: (record: T) => string;
+	/**
+	 * What kind of control the field needs. A field with no kind is a plain list
+	 * of values. Every kind stores its condition as strings, so `Conditions`
+	 * stays the same shape.
+	 */
+	kind?: "list" | "assignee" | "date" | "tri-state";
+	/** Replaces "any chosen value equals `getValue`", such as for date ranges. */
+	matches?: (record: T, chosen: string[]) => boolean;
+	/** Replaces the list in `describeValues`, for fields with too many values. */
+	describe?: (chosen: string[]) => string;
+}
+
+/** Records that match every field that has a condition. Pure. */
+export function applyConditions<T>(opts: {
+	records: T[];
+	fields: FilterField<T>[];
+	conditions: Conditions;
+}) {
+	const { records, fields, conditions } = opts;
+	return records.filter((record) =>
+		fields.every((field) => {
+			const chosen = conditions[field.id];
+			if (!chosen?.length) return true;
+			return field.matches
+				? field.matches(record, chosen)
+				: chosen.includes(field.getValue(record));
+		}),
+	);
 }
 
 /** Chosen values by field ID. A field with no values has no entry. */
@@ -58,14 +86,13 @@ export function useCollectionFilters<T>(
 
 	const matches = React.useMemo(() => {
 		const text = search.trim();
-		return inScope.filter(
-			(record) =>
-				(!text || matchesSearch(record, text)) &&
-				fields.every(
-					({ id, getValue }) =>
-						!conditions[id] || conditions[id].includes(getValue(record)),
-				),
-		);
+		return applyConditions({
+			records: text
+				? inScope.filter((record) => matchesSearch(record, text))
+				: inScope,
+			fields,
+			conditions,
+		});
 	}, [inScope, search, matchesSearch, fields, conditions]);
 
 	const setValues = (fieldId: string, values: string[]) =>
@@ -113,6 +140,7 @@ const listFormatter = new Intl.ListFormat("en-GB", { type: "disjunction" });
 
 /** For example "New or Open", in the field's own order. */
 export function describeValues<T>(field: FilterField<T>, chosen: string[]) {
+	if (field.describe) return chosen.length ? field.describe(chosen) : "Any";
 	return chosen.length
 		? listFormatter.format(
 				field.values.filter((value) => chosen.includes(value)),
