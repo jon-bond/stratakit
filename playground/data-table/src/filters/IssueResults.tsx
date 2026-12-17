@@ -6,8 +6,10 @@ import * as React from "react";
 import Button from "@mui/material/Button";
 import Typography from "@mui/material/Typography";
 import { ApplyScope } from "./ApplyScope.tsx";
+import { LayoutSwitch } from "./ClashResults.tsx";
 import { FilterButton, FilterChips, SearchField } from "./FilterBar.tsx";
 import { IssueFieldControl } from "./IssueFieldControls.tsx";
+import { IssueCards, IssueList } from "./IssueItems.tsx";
 import { IssueTable } from "./IssueTable.tsx";
 import {
 	isInIssueScope,
@@ -18,9 +20,11 @@ import {
 } from "./issues.ts";
 import { useCollectionFilters } from "./useCollectionFilters.ts";
 
+import type { Layout } from "./ClashResults.tsx";
 import type { IssueColumnId } from "./IssueTable.tsx";
 import type { Issue } from "./issues.ts";
 import type { IssueVariants } from "./issueVariants.ts";
+import type { FieldValueOptions } from "./layouts.tsx";
 import type { CollectionFilters, Conditions } from "./useCollectionFilters.ts";
 
 import appStyles from "../App.module.css";
@@ -40,8 +44,14 @@ export function useIssueFilters(conditions?: Conditions) {
 
 const noVariants: IssueVariants = {};
 
-export interface IssueResultsProps {
+export interface IssueResultsProps extends Partial<FieldValueOptions> {
 	filters: CollectionFilters<Issue>;
+	/** The table when left out. */
+	layout?: Layout;
+	/** Leave out to show one layout with no switch. */
+	onLayoutChange?: (layout: Layout) => void;
+	switchLabels?: "icons" | "both";
+	switchPlacement?: "bar" | "title";
 	/** Hidden columns keep their filters and chips. */
 	hiddenColumns?: IssueColumnId[];
 	/** Whether ⌘F or Ctrl+F goes to this search. At most one on a page. */
@@ -57,6 +67,12 @@ export interface IssueResultsProps {
 export function IssueResults(props: IssueResultsProps) {
 	const {
 		filters,
+		layout = "table",
+		onLayoutChange,
+		switchLabels = "icons",
+		switchPlacement = "bar",
+		fieldNames = true,
+		markFiltered = false,
 		hiddenColumns,
 		shortcut = false,
 		headingLevel = 2,
@@ -102,6 +118,14 @@ export function IssueResults(props: IssueResultsProps) {
 			)
 		: undefined;
 
+	const layoutSwitch = onLayoutChange && (
+		<LayoutSwitch
+			labels={switchLabels}
+			value={layout}
+			onChange={onLayoutChange}
+		/>
+	);
+
 	return (
 		<div className={styles.results}>
 			<div className={styles.bar}>
@@ -119,8 +143,17 @@ export function IssueResults(props: IssueResultsProps) {
 					<div className={styles.countLine}>
 						<Typography role="status">{countText}</Typography>
 					</div>
+					{switchPlacement === "title" && (
+						<div className={styles.end}>{layoutSwitch}</div>
+					)}
 				</div>
-				<div className={styles.tools}>
+				<div
+					className={
+						switchPlacement === "bar" && layoutSwitch
+							? `${styles.tools} ${styles.toolsEnd}`
+							: styles.tools
+					}
+				>
 					<SearchField
 						label="Search ID or title"
 						value={filters.search}
@@ -135,6 +168,7 @@ export function IssueResults(props: IssueResultsProps) {
 						renderField={renderField}
 						renderFields={renderFields}
 					/>
+					{switchPlacement === "bar" && layoutSwitch}
 				</div>
 			</div>
 
@@ -147,14 +181,32 @@ export function IssueResults(props: IssueResultsProps) {
 			/>
 
 			{/* Stays when nothing matches: the headers are a way back. */}
-			{!(variants.emptyReplacesTable && matches.length === 0) && (
-				<IssueTable
+			{layout === "table" &&
+				!(variants.emptyReplacesTable && matches.length === 0) && (
+					<IssueTable
+						filters={filters}
+						labelledBy={titleId}
+						countText={countText}
+						hiddenColumns={hiddenColumns}
+						columnFilters={variants.columnFilters}
+						renderField={renderField}
+					/>
+				)}
+			{layout === "cards" && matches.length > 0 && (
+				<IssueCards
 					filters={filters}
 					labelledBy={titleId}
-					countText={countText}
-					hiddenColumns={hiddenColumns}
-					columnFilters={variants.columnFilters}
-					renderField={renderField}
+					headingLevel={headingLevel === 2 ? 3 : 5}
+					fieldNames={fieldNames}
+					markFiltered={markFiltered}
+				/>
+			)}
+			{layout === "list" && matches.length > 0 && (
+				<IssueList
+					filters={filters}
+					labelledBy={titleId}
+					fieldNames={fieldNames}
+					markFiltered={markFiltered}
 				/>
 			)}
 

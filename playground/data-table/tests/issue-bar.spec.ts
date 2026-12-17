@@ -366,6 +366,51 @@ test("a hidden column keeps its filter and chip", async ({ page }) => {
 	await expect(page.getByRole("columnheader")).toHaveCount(6);
 });
 
+test("IDs match from the start", async ({ page }) => {
+	await search(page).fill("i-10");
+	await count(page, "9 of 30 issues");
+	await search(page).fill("i-101");
+	await count(page, "1 of 30 issues");
+	await search(page).fill("101");
+	await count(page, "0 of 30 issues");
+	await button(page.getByRole("main"), "Clear search").last().click();
+	await count(page, all);
+});
+
+test("the Find shortcut goes to the search, then to the browser", async ({
+	page,
+}) => {
+	const press = () =>
+		page.evaluate(() => {
+			const mac = /mac/i.test(navigator.platform);
+			// False when the page has taken the key from the browser.
+			return (document.activeElement ?? document.body).dispatchEvent(
+				new KeyboardEvent("keydown", {
+					key: "f",
+					metaKey: mac,
+					ctrlKey: !mac,
+					bubbles: true,
+					cancelable: true,
+				}),
+			);
+		});
+	expect(await press()).toBe(false);
+	await expect(search(page)).toBeFocused();
+	expect(await press()).toBe(true);
+
+	await button(page, "Filter").click();
+	await expect(dialog(page)).toBeVisible();
+	expect(await press()).toBe(true);
+
+	await page.goto("/#/filters");
+	// Reloads, because the page no longer matches what React drew.
+	await page.reload();
+	await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+		"Filters: what we found",
+	);
+	expect(await press()).toBe(true);
+});
+
 test("popovers carry their own copy of the count", async ({ page }) => {
 	await button(page, "Filter assigned to").click();
 	await popoverCount(page, all);

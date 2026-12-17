@@ -268,7 +268,7 @@ interface LayoutSwitchProps {
 	onChange: (layout: Layout) => void;
 }
 
-function LayoutSwitch(props: LayoutSwitchProps) {
+export function LayoutSwitch(props: LayoutSwitchProps) {
 	const { labels, value, onChange } = props;
 	return (
 		<ToggleButtonGroup
