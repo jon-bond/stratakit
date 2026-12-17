@@ -212,9 +212,11 @@ export function DiscoveryPage() {
 						<li>Filter button and chips, for several fields</li>
 					</FlowStep>
 					<FlowStep title="2. One set of filters">
-						<li>Scope: North span</li>
-						<li>Search: “Beam”</li>
-						<li>Filters: Status is New or Open, and Type is Clearance</li>
+						<li>Scope: All issues</li>
+						<li>Search: “sync”</li>
+						<li>
+							Filters: Status is Open or In review, and Assigned to is Jane Doe
+						</li>
 					</FlowStep>
 					<FlowStep title="3. Every layout reads it">
 						<li>Table, cards and list show the same records</li>
@@ -222,6 +224,31 @@ export function DiscoveryPage() {
 						<li>Each layout keeps its own hidden columns</li>
 					</FlowStep>
 				</ol>
+			</Question>
+
+			<Question
+				title="Show every option, or offer a picker"
+				text="The filter list depends on how many values a field has. The Filter bar, Cards and list, and Choices prototypes all use issues as their data."
+			>
+				<ul className={styles.plainList}>
+					<li>
+						<strong>Short, fixed lists show every option.</strong> Status has 4
+						values, so it is a list of checkboxes.
+					</li>
+					<li>
+						<strong>Long or growing lists offer a picker.</strong> With 1,000+
+						accounts, people type a name or login to find one. Logins show
+						beside names, so two people called Jane Doe can be told apart.
+					</li>
+					<li>
+						<strong>Dates offer presets and a custom range.</strong> Presets
+						cover the common cases, and a range covers the rest.
+					</li>
+					<li>
+						<strong>Yes or no fields offer Any, Yes or No.</strong> Any means no
+						filter, so it adds no chip.
+					</li>
+				</ul>
 			</Question>
 
 			<Question
@@ -296,6 +323,9 @@ export function DiscoveryPage() {
 					</Button>
 					<Button render={<a href="#/filters/layouts" />} nativeButton={false}>
 						Cards and list
+					</Button>
+					<Button render={<a href="#/filters/choices" />} nativeButton={false}>
+						Choices
 					</Button>
 					<Button render={<a href="#/filters/ask" />} nativeButton={false}>
 						Ask for filters

@@ -227,6 +227,23 @@ test.describe("filter bar", () => {
 	});
 });
 
+test("discovery says when to list every option and when to search", async ({
+	page,
+}) => {
+	await page.goto("/#/filters");
+	await expect(
+		page.getByRole("heading", {
+			name: "Show every option, or offer a picker",
+		}),
+	).toBeVisible();
+	await expect(page.getByText("1,000+ accounts")).toBeVisible();
+	await expect(page.getByText("Any, Yes or No")).toBeVisible();
+	await expect(
+		page.getByRole("link", { name: "Choices", exact: true }),
+	).toHaveAttribute("href", "#/filters/choices");
+	await expect(page.getByText("North span")).toHaveCount(0);
+});
+
 test("three layouts share one set of filters", async ({ page }) => {
 	await page.goto("/#/filters/layouts");
 	await search(page).fill("Beam");
