@@ -76,22 +76,48 @@ export function FilterChoicesPage() {
 				</Options>
 			</Question>
 
-			<Question title="2. How do people choose a status?">
+			<Question
+				title="2. How do people choose a status?"
+				text="Open Filter, then find the open issues assigned to Jane Doe."
+			>
 				<Options>
-					<Option title="A. A visible checklist" current>
-						{() => null}
+					<Option
+						title="A. A visible checklist"
+						text="All four statuses in sight, one press each. But it takes room."
+						current
+					>
+						{(id) => <Example labelledBy={id} />}
 					</Option>
-					<Option title="B. A dropdown">{() => null}</Option>
+					<Option
+						title="B. A dropdown"
+						text="Takes one row. But the statuses are hidden until you open it, and each change takes more presses."
+					>
+						{(id) => (
+							<Example labelledBy={id} variants={{ status: "dropdown" }} />
+						)}
+					</Option>
 				</Options>
 			</Question>
 
-			<Question title="3. How do people find an assignee?">
+			<Question
+				title="3. How do people find an assignee?"
+				text="Open Filter, then find the open issues assigned to Jane Doe. There are over 1,000 accounts."
+			>
 				<Options>
-					<Option title="A. Searchable autocomplete" current>
-						{() => null}
+					<Option
+						title="A. Searchable autocomplete"
+						text="Nothing is listed until you type, so the list is always short. But you can't browse."
+						current
+					>
+						{(id) => <Example labelledBy={id} />}
 					</Option>
-					<Option title="B. A scrollable checklist with search">
-						{() => null}
+					<Option
+						title="B. A scrollable checklist with search"
+						text="Every account is there to browse and tick. But a list of over 1,000 is long to scroll, and a search is still needed."
+					>
+						{(id) => (
+							<Example labelledBy={id} variants={{ assignee: "list" }} />
+						)}
 					</Option>
 				</Options>
 			</Question>

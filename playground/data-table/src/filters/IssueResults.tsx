@@ -71,7 +71,7 @@ export function IssueResults(props: IssueResultsProps) {
 	const { matches, total } = filters;
 	const countText = `${matches.length} of ${total} issues`;
 	const renderField = (field: (typeof filters.fields)[number]) => (
-		<IssueFieldControl field={field} filters={filters} />
+		<IssueFieldControl field={field} filters={filters} variants={variants} />
 	);
 
 	return (
@@ -123,6 +123,7 @@ export function IssueResults(props: IssueResultsProps) {
 				countText={countText}
 				hiddenColumns={hiddenColumns}
 				columnFilters={variants.columnFilters}
+				renderField={renderField}
 			/>
 
 			{matches.length === 0 && (

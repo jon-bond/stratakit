@@ -70,6 +70,83 @@ test("the page fits 320px", async ({ page }) => {
 	expect(overflow).toBeLessThanOrEqual(0);
 });
 
+/** In the open Filter popover: searches for an account, then presses Enter. */
+async function pickAccount(page: Page, text: string) {
+	await dialog(page).getByRole("combobox", { name: "Account" }).fill(text);
+	await page.keyboard.press("Enter");
+}
+
+test.describe("2. How people choose a status", () => {
+	test("A: ticking Open in a visible list", async ({ page }) => {
+		const ex = example(page, /^A\. A visible checklist/);
+		await ex.getByRole("button", { name: "Filter", exact: true }).click();
+		await expect(dialog(page).getByRole("checkbox")).toHaveCount(4);
+		await dialog(page).getByRole("checkbox", { name: "Open" }).click();
+		await pickAccount(page, "jane.doe");
+		await page.keyboard.press("Escape");
+		await page.keyboard.press("Escape");
+		await count(ex, "4 of 30 issues");
+		expect(await rowIds(ex)).toEqual(janeOpen);
+	});
+
+	test("B: choosing Open in a dropdown, by keyboard", async ({ page }) => {
+		const ex = example(page, /^B\. A dropdown/);
+		await ex.getByRole("button", { name: "Filter", exact: true }).focus();
+		await page.keyboard.press("Enter");
+		await expect(dialog(page).getByRole("checkbox")).toHaveCount(0);
+		const status = dialog(page).getByRole("combobox", { name: "Status" });
+		await status.focus();
+		await page.keyboard.press("Enter");
+		await page.getByRole("option", { name: "Open", exact: true }).click();
+		await page.keyboard.press("Escape"); // closes the menu only
+		await expect(dialog(page)).toBeVisible();
+		await pickAccount(page, "jane.doe");
+		await page.keyboard.press("Escape");
+		await page.keyboard.press("Escape");
+		await count(ex, "4 of 30 issues");
+		expect(await rowIds(ex)).toEqual(janeOpen);
+	});
+});
+
+test.describe("3. How people find an assignee", () => {
+	test("A: searching and pressing Enter in the autocomplete", async ({
+		page,
+	}) => {
+		const ex = example(page, /^A\. Searchable autocomplete/);
+		await ex.getByRole("button", { name: "Filter", exact: true }).click();
+		await dialog(page).getByRole("checkbox", { name: "Open" }).click();
+		await pickAccount(page, "jane.doe");
+		await page.keyboard.press("Escape");
+		await page.keyboard.press("Escape");
+		await count(ex, "4 of 30 issues");
+		expect(await rowIds(ex)).toEqual(janeOpen);
+	});
+
+	test("B: ticking Jane Doe in a list with search, by keyboard", async ({
+		page,
+	}) => {
+		const ex = example(page, /^B\. A scrollable checklist with search/);
+		await ex.getByRole("button", { name: "Filter", exact: true }).focus();
+		await page.keyboard.press("Enter");
+		await dialog(page).getByRole("checkbox", { name: "Open" }).focus();
+		await page.keyboard.press("Space");
+		const list = dialog(page).getByRole("group", { name: "Assigned to" });
+		// The whole list is there, and each name has its login.
+		await expect(list.getByRole("checkbox").nth(1000)).toBeAttached();
+		await list.getByRole("searchbox", { name: "Search accounts" }).focus();
+		await page.keyboard.type("jane.doe", { delay: 30 });
+		await expect(list.getByRole("checkbox")).toHaveCount(1);
+		await page.keyboard.press("Tab");
+		await page.keyboard.press("Space");
+		await expect(
+			list.getByRole("checkbox", { name: "Jane Doe (jane.doe)" }),
+		).toBeChecked();
+		await page.keyboard.press("Escape");
+		await count(ex, "4 of 30 issues");
+		expect(await rowIds(ex)).toEqual(janeOpen);
+	});
+});
+
 test.describe("1. Where people start filtering", () => {
 	const a = /^A\. Filter bar and column headers/;
 	const b = /^B\. Filter bar only/;

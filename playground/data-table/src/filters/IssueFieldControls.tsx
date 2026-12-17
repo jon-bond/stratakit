@@ -14,6 +14,12 @@ import Radio from "@mui/material/Radio";
 import RadioGroup from "@mui/material/RadioGroup";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
+import {
+	AssigneeList,
+	DateRangeOnly,
+	PriorityCheckbox,
+	StatusDropdown,
+} from "./ChoiceControls.tsx";
 import { FieldChecklist } from "./FilterPopover.tsx";
 import {
 	datePresets,
@@ -25,6 +31,7 @@ import {
 } from "./issues.ts";
 
 import type { Account, Issue } from "./issues.ts";
+import type { IssueVariants } from "./issueVariants.ts";
 import type { CollectionFilters, FilterField } from "./useCollectionFilters.ts";
 
 import appStyles from "../App.module.css";
@@ -33,20 +40,38 @@ import styles from "./filters.module.css";
 interface IssueFieldControlProps {
 	field: FilterField<Issue>;
 	filters: CollectionFilters<Issue>;
+	/** The B choices of the Choices page. Without them, every choice is A. */
+	variants?: IssueVariants;
 }
 
 /** The control a field needs, by its `kind`. */
 function IssueFieldControl(props: IssueFieldControlProps) {
-	const { field, filters } = props;
+	const { field, filters, variants } = props;
 	switch (field.kind) {
 		case "assignee":
-			return <AssigneeFilter field={field} filters={filters} />;
+			return variants?.assignee === "list" ? (
+				<AssigneeList field={field} filters={filters} />
+			) : (
+				<AssigneeFilter field={field} filters={filters} />
+			);
 		case "date":
-			return <DateFilter field={field} filters={filters} />;
+			return variants?.date === "range" ? (
+				<DateRangeOnly field={field} filters={filters} />
+			) : (
+				<DateFilter field={field} filters={filters} />
+			);
 		case "tri-state":
-			return <TriStateFilter field={field} filters={filters} />;
+			return variants?.priority === "checkbox" ? (
+				<PriorityCheckbox field={field} filters={filters} />
+			) : (
+				<TriStateFilter field={field} filters={filters} />
+			);
 		default:
-			return <FieldChecklist field={field} filters={filters} />;
+			return variants?.status === "dropdown" ? (
+				<StatusDropdown field={field} filters={filters} />
+			) : (
+				<FieldChecklist field={field} filters={filters} />
+			);
 	}
 }
 
