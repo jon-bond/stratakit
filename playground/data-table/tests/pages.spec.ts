@@ -34,6 +34,13 @@ const sections = [
 			},
 		],
 	},
+	{
+		name: "Search",
+		pages: [
+			{ hash: "#/search", link: "Search dialog", heading: "Search dialog" },
+			{ hash: "#/search/choices", link: "Choices", heading: "Search choices" },
+		],
+	},
 ];
 
 const allPages = sections.flatMap((section) => section.pages);
@@ -78,7 +85,7 @@ for (const width of [1380, 320]) {
 		}
 		await page.goBack();
 		await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-			"Cards and list",
+			"Search choices",
 		);
 	});
 }
@@ -90,6 +97,7 @@ test("the playground index links to each prototype and back", async ({
 	for (const { card, heading } of [
 		{ card: "Data tables", heading: "Data table: before and after" },
 		{ card: "Filters", heading: "Filters: what we found" },
+		{ card: "Search", heading: "Search dialog" },
 	]) {
 		await expect(
 			page.getByRole("article").filter({ hasText: card }).first(),

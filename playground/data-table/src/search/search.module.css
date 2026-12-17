@@ -1,0 +1,398 @@
+/*---------------------------------------------------------------------------------------------
+ * Copyright (c) Bentley Systems, Incorporated. All rights reserved.
+ * See LICENSE.md in the project root for license terms and full copyright notice.
+ *--------------------------------------------------------------------------------------------*/
+
+/* App ---------------------------------------------------------------------- */
+
+.app {
+	container-type: inline-size;
+}
+
+/* The box is in the middle while there is room, then at the end, and then on its
+   own line. */
+.appHeader {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+
+	@container (inline-size >= 60rem) {
+		grid-template-columns: 1fr 25rem 1fr;
+	}
+}
+
+.appName {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--stratakit-space-100) var(--stratakit-space-300);
+}
+
+/* Looks like the search field it opens. */
+.searchButton {
+	inline-size: 100%;
+	max-inline-size: 25rem;
+	justify-content: start;
+	font-weight: 400;
+	color: var(--stratakit-color-text-neutral-secondary);
+}
+
+.searchButtonText {
+	flex: 1;
+	text-align: start;
+}
+
+.appBody {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: start;
+	gap: var(--stratakit-space-600);
+}
+
+.exampleBody {
+	min-block-size: 30rem;
+	padding: var(--stratakit-space-400);
+}
+
+.appResults {
+	flex: 999 1 24rem;
+	min-inline-size: 0;
+}
+
+.details {
+	flex: 1 1 18rem;
+	display: grid;
+	gap: var(--stratakit-space-300);
+	min-inline-size: 0;
+	padding: var(--stratakit-space-400);
+	border: 1px solid var(--stratakit-color-border-neutral-muted);
+	border-radius: var(--stratakit-radius-md);
+}
+
+.detailsTitle {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--stratakit-space-200);
+	overflow-wrap: anywhere;
+}
+
+.facts {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	gap: var(--stratakit-space-300) var(--stratakit-space-600);
+	margin: 0;
+
+	dt {
+		color: var(--stratakit-color-text-neutral-secondary);
+	}
+
+	dd {
+		margin: 0;
+	}
+}
+
+.detailsNote {
+	padding: var(--stratakit-space-300);
+	background-color: var(--stratakit-color-bg-page-depth);
+	border-radius: var(--stratakit-radius-sm);
+}
+
+/* Dialog ------------------------------------------------------------------- */
+
+/* Near the top and always the same size, so the box and the tabs never move. */
+.dialogContainer {
+	align-items: start;
+}
+
+.dialogPaper {
+	inline-size: 45rem;
+	block-size: 31rem;
+	max-inline-size: calc(100% - 2 * var(--stratakit-space-400));
+	max-block-size: calc(100% - 2 * var(--stratakit-space-400));
+	margin: min(4.5rem, 10vb) var(--stratakit-space-400) 0;
+}
+
+.dialogFull {
+	border: 0;
+	border-radius: 0;
+}
+
+.examplePanel {
+	block-size: 31rem;
+	overflow: clip;
+	background-color: var(--stratakit-color-bg-elevation-level-1);
+	border: 1px solid var(--stratakit-color-border-neutral-base);
+	border-radius: var(--stratakit-radius-md);
+}
+
+.exampleMessage {
+	min-block-size: var(--stratakit-line-height-body-md);
+	margin-block-start: var(--stratakit-space-200);
+}
+
+/* Panel -------------------------------------------------------------------- */
+
+.panel {
+	container-type: inline-size;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	grid-template-rows: auto minmax(0, 1fr) auto;
+	block-size: 100%;
+}
+
+.panelHeader {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--stratakit-space-200);
+	padding: var(--stratakit-space-400) var(--stratakit-space-400) 0;
+	border-block-end: 1px solid var(--stratakit-color-border-neutral-muted);
+}
+
+.boxLine {
+	display: flex;
+	align-items: center;
+	gap: var(--stratakit-space-200);
+}
+
+.panelBody {
+	display: flex;
+	min-block-size: 0;
+}
+
+.column {
+	flex: none;
+	display: grid;
+	align-content: start;
+	gap: var(--stratakit-space-400);
+	inline-size: 11rem;
+	padding: var(--stratakit-space-400);
+	overflow: auto;
+	border-inline-end: 1px solid var(--stratakit-color-border-neutral-muted);
+}
+
+.panelResults {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	min-inline-size: 0;
+}
+
+.filterLine {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--stratakit-space-200);
+	padding: var(--stratakit-space-300) var(--stratakit-space-400) 0;
+}
+
+.panelFooter {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--stratakit-space-200) var(--stratakit-space-400);
+	min-block-size: 3rem;
+	padding: var(--stratakit-space-200) var(--stratakit-space-400);
+	background-color: var(--stratakit-color-bg-page-base);
+	border-block-start: 1px solid var(--stratakit-color-border-neutral-muted);
+}
+
+.panelCount {
+	flex: 1;
+	min-inline-size: max-content;
+	font-variant-numeric: tabular-nums;
+
+	.phone & {
+		min-inline-size: 0;
+	}
+}
+
+.keys {
+	display: flex;
+	gap: var(--stratakit-space-400);
+
+	/* No keyboard, no use for keys. */
+	@media (hover: none) {
+		display: none;
+	}
+
+	@container (inline-size < 35rem) {
+		display: none;
+	}
+}
+
+.keyHint {
+	display: flex;
+	align-items: center;
+	gap: var(--stratakit-space-150);
+}
+
+.key {
+	display: inline-grid;
+	place-items: center;
+	min-inline-size: 18px;
+	padding-inline: 3px;
+}
+
+/* Box ---------------------------------------------------------------------- */
+
+.box {
+	flex: 1;
+	min-inline-size: 0;
+	max-inline-size: 100%;
+}
+
+/* Only screen readers get the label, so it takes no room above the box. */
+.box label {
+	position: absolute;
+}
+
+/* Autocomplete keeps room for buttons of its own, which this box doesn't have. */
+.box [class~="MuiInputBase-root"] {
+	padding-inline: 0;
+}
+
+.appHeader .box {
+	max-inline-size: 25rem;
+}
+
+.boxStart {
+	position: relative;
+}
+
+.hint {
+	position: absolute;
+	inset-inline-start: calc(100% + var(--stratakit-space-200));
+	display: flex;
+	align-items: center;
+	gap: var(--stratakit-space-150);
+	color: var(--stratakit-color-text-neutral-secondary);
+	white-space: nowrap;
+	pointer-events: none;
+}
+
+/* StrataKit gives the input an order of 2, so that chips come before it. */
+.boxEnd {
+	order: 3;
+}
+
+/* List --------------------------------------------------------------------- */
+
+.list {
+	flex: 1;
+	min-block-size: 0;
+}
+
+/* The list scrolls, and not what is around it. Autocomplete scrolls it to the
+   highlighted row. */
+.listPaper {
+	display: grid;
+	grid-template-rows: auto minmax(0, 1fr);
+	block-size: 100%;
+
+	[role="listbox"] {
+		max-block-size: none;
+		padding: var(--stratakit-space-200);
+		overflow: auto;
+	}
+}
+
+.group:not(:first-child) {
+	padding-block-start: var(--stratakit-space-200);
+}
+
+.groupLabel {
+	padding: var(--stratakit-space-200) var(--stratakit-space-200) var(--stratakit-space-100);
+	color: var(--stratakit-color-text-neutral-secondary);
+	font-weight: 500;
+}
+
+.groupList {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.row.row {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: var(--stratakit-space-200);
+	min-block-size: 2rem;
+	padding: var(--stratakit-space-50) var(--stratakit-space-200);
+	border-radius: var(--stratakit-radius-sm);
+	cursor: pointer;
+
+	/* Autocomplete's class for the highlighted row. */
+	&[class~="Mui-focused"] {
+		background-color: var(--stratakit-color-bg-glow-on-surface-accent-pressed);
+
+		@media (forced-colors: active) {
+			outline: 2px solid Highlight;
+			outline-offset: -2px;
+		}
+	}
+}
+
+.rowIcon {
+	flex: none;
+}
+
+.rowName {
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+}
+
+.rowWhere,
+.rowDetail {
+	color: var(--stratakit-color-text-neutral-secondary);
+	font-size: var(--stratakit-font-size-body-sm);
+	line-height: var(--stratakit-line-height-body-sm);
+}
+
+.rowWhere {
+	flex: 1;
+}
+
+.rowDetail {
+	flex: none;
+}
+
+.rowKey {
+	flex: none;
+	display: flex;
+	justify-content: end;
+	inline-size: 1.5rem;
+	visibility: hidden;
+
+	[class~="Mui-focused"] > & {
+		visibility: visible;
+	}
+}
+
+/* Two lines on a phone, with no icon and no key. */
+.phone .row {
+	display: block;
+	padding-block: var(--stratakit-space-150);
+
+	.rowIcon,
+	.rowKey {
+		display: none;
+	}
+
+	.rowName {
+		display: block;
+	}
+
+	.rowWhere:not(:empty) + .rowDetail::before {
+		content: " · ";
+	}
+}
+
+/* Autocomplete gives the message its padding. */
+.empty {
+	display: grid;
+	gap: var(--stratakit-space-100);
+}
+
+.emptyAction {
+	margin-block-start: var(--stratakit-space-300);
+}

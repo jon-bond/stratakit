@@ -20,7 +20,7 @@ interface UseCollectionFiltersOptions<T> {
 	records: T[];
 	fields: FilterField<T>[];
 	matchesSearch: (record: T, search: string) => boolean;
-	getScope: (record: T) => string;
+	isInScope: (record: T, scope: string) => boolean;
 	initialScope: string;
 	initialSearch?: string;
 	initialConditions?: Conditions;
@@ -41,7 +41,7 @@ export function useCollectionFilters<T>(
 		records,
 		fields,
 		matchesSearch,
-		getScope,
+		isInScope,
 		initialScope,
 		initialSearch = "",
 		initialConditions = {},
@@ -52,8 +52,8 @@ export function useCollectionFilters<T>(
 	const [conditions, setConditions] = React.useState(initialConditions);
 
 	const inScope = React.useMemo(
-		() => records.filter((record) => getScope(record) === scope),
-		[records, getScope, scope],
+		() => records.filter((record) => isInScope(record, scope)),
+		[records, isInScope, scope],
 	);
 
 	const matches = React.useMemo(() => {
@@ -95,6 +95,8 @@ export function useCollectionFilters<T>(
 		conditions,
 		setValues,
 		toggleValue,
+		/** Replaces every condition at once, such as with those of a saved view. */
+		setConditions,
 		/** Leaves the search and the scope alone. */
 		clearConditions: () => setConditions({}),
 		matches,

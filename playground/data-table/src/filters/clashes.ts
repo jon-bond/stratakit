@@ -51,7 +51,7 @@ export const clashFields: FilterField<Clash>[] = [
 	},
 ];
 
-export const getSpan = (clash: Clash) => clash.span;
+export const isInSpan = (clash: Clash, span: string) => clash.span === span;
 
 /** IDs match from the start, and element names match anywhere. */
 export function matchesClash(clash: Clash, search: string) {

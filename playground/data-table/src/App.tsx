@@ -8,6 +8,7 @@ import BottomNavigationAction from "@mui/material/BottomNavigationAction";
 import Button from "@mui/material/Button";
 import { svgArrowLeft } from "@stratakit/icons/arrow-left";
 import { svgFilterLarge } from "@stratakit/icons/filter";
+import { svgSearchLarge } from "@stratakit/icons/search";
 import { svgTableLarge } from "@stratakit/icons/table";
 import { Icon } from "@stratakit/mui";
 import { DiscoveryPage } from "./filters/DiscoveryPage.tsx";
@@ -19,6 +20,7 @@ import {
 	SortingPage,
 	StartPage,
 } from "./pages.tsx";
+import { SearchChoicesPage, SearchDialogPage } from "./search/SearchPages.tsx";
 
 import styles from "./App.module.css";
 
@@ -53,6 +55,14 @@ const sections: Section[] = [
 				label: "Cards and list",
 				Page: LayoutsPage,
 			},
+		],
+	},
+	{
+		label: "Search",
+		icon: svgSearchLarge,
+		pages: [
+			{ hash: "#/search", label: "Search dialog", Page: SearchDialogPage },
+			{ hash: "#/search/choices", label: "Choices", Page: SearchChoicesPage },
 		],
 	},
 ];
