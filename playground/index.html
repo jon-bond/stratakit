@@ -574,5 +574,16 @@
 				setTimeout(() => (button.textContent = "Copy"), 1500);
 			});
 		</script>
+		<!--
+			Rebind feedback widget. This page has no build step, so the data-table dev server and the
+			Pages workflow fill in the placeholders. Left unfilled, the widget disables itself.
+		-->
+		<script
+			src="https://widget.rebindit.com/v1/rebind-widget.js"
+			data-share-token="%VITE_REBIND_SHARE_TOKEN%"
+			data-api-url="%VITE_REBIND_API_URL%"
+			data-browser-agent-tools="webmcp"
+			defer
+		></script>
 	</body>
 </html>

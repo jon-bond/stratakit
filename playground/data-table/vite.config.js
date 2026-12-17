@@ -7,16 +7,27 @@ import { readFile } from "node:fs/promises";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
-/** Serves the playground index, which is outside this project, so the back link works locally. */
+/**
+ * Serves the playground index, which is outside this project, so the back link works locally.
+ * Fills in its `%VITE_*%` placeholders the way Vite does for this project's own `index.html`.
+ */
 const playgroundIndex = {
 	name: "playground-index",
 	apply: "serve",
 	configureServer(server) {
 		server.middlewares.use("/playground", async (_request, response, next) => {
 			try {
-				const html = await readFile(new URL("../index.html", import.meta.url));
+				const html = await readFile(
+					new URL("../index.html", import.meta.url),
+					"utf8",
+				);
 				response.setHeader("Content-Type", "text/html");
-				response.end(html);
+				response.end(
+					html.replace(
+						/%(VITE_\w+)%/g,
+						(placeholder, key) => server.config.env[key] ?? placeholder,
+					),
+				);
 			} catch (error) {
 				next(error);
 			}
