@@ -297,6 +297,9 @@ export function DiscoveryPage() {
 					<Button render={<a href="#/filters/layouts" />} nativeButton={false}>
 						Cards and list
 					</Button>
+					<Button render={<a href="#/filters/ask" />} nativeButton={false}>
+						Ask for filters
+					</Button>
 				</div>
 			</Question>
 		</>

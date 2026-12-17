@@ -318,3 +318,85 @@
 	flex-wrap: wrap;
 	gap: var(--stratakit-space-300);
 }
+
+/* Ask for filters ---------------------------------------------------------- */
+
+.askBody {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--stratakit-space-600);
+}
+
+.ask {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--stratakit-space-400);
+}
+
+.askForm {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: end;
+	gap: var(--stratakit-space-300);
+}
+
+.askField {
+	flex: 1 1 15rem;
+	min-inline-size: 0;
+}
+
+.askExamples {
+	display: grid;
+	gap: var(--stratakit-space-200);
+}
+
+.plainButtons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--stratakit-space-200);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+/* Whole sentences, which have to wrap on a phone. */
+.exampleButton {
+	block-size: auto;
+	min-block-size: var(--stratakit-space-700);
+	max-inline-size: 100%;
+	white-space: normal;
+	text-align: start;
+}
+
+.outcome {
+	display: grid;
+	justify-items: start;
+	gap: var(--stratakit-space-200);
+
+	&:has(.outcomeText:empty) {
+		display: none;
+	}
+}
+
+.outcomeText:focus {
+	outline: none;
+}
+
+.suggestions {
+	display: grid;
+	gap: var(--stratakit-space-200);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+/* Dashed and labelled, so a suggestion doesn't read as a filter that is on. */
+.suggestion {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--stratakit-space-200) var(--stratakit-space-400);
+	padding: var(--stratakit-space-200) var(--stratakit-space-300);
+	border: 1px dashed var(--stratakit-color-border-neutral-base);
+	border-radius: var(--stratakit-radius-md);
+}

@@ -11,6 +11,7 @@ import { svgFilterLarge } from "@stratakit/icons/filter";
 import { svgSearchLarge } from "@stratakit/icons/search";
 import { svgTableLarge } from "@stratakit/icons/table";
 import { Icon } from "@stratakit/mui";
+import { AskPage } from "./filters/AskPage.tsx";
 import { DiscoveryPage } from "./filters/DiscoveryPage.tsx";
 import { FilterBarPage, LayoutsPage } from "./filters/PrototypePages.tsx";
 import {
@@ -55,6 +56,7 @@ const sections: Section[] = [
 				label: "Cards and list",
 				Page: LayoutsPage,
 			},
+			{ hash: "#/filters/ask", label: "Ask for filters", Page: AskPage },
 		],
 	},
 	{
