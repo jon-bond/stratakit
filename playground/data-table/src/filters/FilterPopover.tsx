@@ -3,15 +3,16 @@
  * See LICENSE.md in the project root for license terms and full copyright notice.
  *--------------------------------------------------------------------------------------------*/
 
+import * as React from "react";
 import Checkbox from "@mui/material/Checkbox";
 import FormControl from "@mui/material/FormControl";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import FormGroup from "@mui/material/FormGroup";
 import FormLabel from "@mui/material/FormLabel";
 import Popover from "@mui/material/Popover";
-import { PopoverCloseContext } from "./ApplyScope.tsx";
+import { PopoverCloseContext, PopoverCountContext } from "./ApplyScope.tsx";
+import { getChosen } from "./useCollectionFilters.ts";
 
-import type * as React from "react";
 import type { CollectionFilters, FilterField } from "./useCollectionFilters.ts";
 
 import appStyles from "../App.module.css";
@@ -44,6 +45,8 @@ export function FilterPopover(props: FilterPopoverProps) {
 		"aria-label": ariaLabel,
 		"aria-labelledby": ariaLabelledby,
 	} = props;
+	// A draft has a count of its own, which replaces the page count.
+	const [draftText, setDraftText] = React.useState<string>();
 	return (
 		<Popover
 			open={open}
@@ -60,12 +63,14 @@ export function FilterPopover(props: FilterPopoverProps) {
 			}}
 		>
 			<PopoverCloseContext.Provider value={onClose}>
-				<div className={styles.popover}>{children}</div>
+				<PopoverCountContext.Provider value={setDraftText}>
+					<div className={styles.popover}>{children}</div>
+				</PopoverCountContext.Provider>
 			</PopoverCloseContext.Provider>
 			{/* The page behind is hidden from screen readers while this is open, and
 			    so is the visible count. */}
 			<p role="status" className={appStyles.visuallyHidden}>
-				{countText}
+				{draftText ?? countText}
 			</p>
 		</Popover>
 	);
@@ -78,7 +83,7 @@ interface FieldChecklistProps<T> {
 
 export function FieldChecklist<T>(props: FieldChecklistProps<T>) {
 	const { field, filters } = props;
-	const chosen = filters.conditions[field.id] ?? [];
+	const chosen = getChosen(filters.conditions, field.id);
 	return (
 		<FormControl render={<fieldset />}>
 			<FormLabel render={<legend />}>{field.label}</FormLabel>

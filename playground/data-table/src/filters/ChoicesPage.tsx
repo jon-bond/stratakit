@@ -19,8 +19,9 @@ const taskColumns: IssueColumnId[] = [
 	"highPriority",
 ];
 
-const statusAndJane: Conditions = {
-	status: ["Open", "In review"],
+/** The Jane Doe task, done: every example below starts from it. */
+const janeOpen: Conditions = {
+	status: ["Open"],
 	assignee: [accounts[0].id],
 };
 
@@ -29,7 +30,7 @@ const dateColumns: IssueColumnId[] = ["title", "usersAffected", "highPriority"];
 const priorityColumns: IssueColumnId[] = ["title", "usersAffected", "opened"];
 
 /** Nothing opened in 2027 yet. */
-const nothingMatches: Conditions = { opened: ["2027-01-01.."] };
+const nothingMatches: Conditions = { ...janeOpen, opened: ["2027-01-01.."] };
 
 interface HiddenColumnExampleProps {
 	labelledBy: string;
@@ -40,7 +41,7 @@ interface HiddenColumnExampleProps {
 /** Hiding the Assigned to column, and what that does to its filter. */
 function HiddenColumnExample(props: HiddenColumnExampleProps) {
 	const { labelledBy, keepFilter = false } = props;
-	const filters = useIssueFilters({ assignee: [accounts[0].id] });
+	const filters = useIssueFilters(janeOpen);
 	const [hidden, setHidden] = React.useState(false);
 	const hiddenColumns = React.useMemo<IssueColumnId[]>(
 		() => [...taskColumns, ...(hidden ? ["assignee" as const] : [])],
@@ -104,8 +105,9 @@ export function FilterChoicesPage() {
 		<>
 			<PageHeader title="Filter choices">
 				Ten choices, and none is made yet. A is the suggestion each time. The
-				Filter bar page uses every A. The first five are live: in each pair,
-				find the open issues assigned to Jane Doe. Fictional data.
+				Filter bar page uses every A. All but 6 are live. The first four ask for
+				the open issues assigned to Jane Doe, and the rest start from them. 6 is
+				described only. Fictional data.
 			</PageHeader>
 
 			<Question
@@ -200,7 +202,7 @@ export function FilterChoicesPage() {
 
 			<Question
 				title="5. How are the filters that are on shown?"
-				text="Both start with Open, In review and Jane Doe. Drop In review."
+				text="Both start with Open and Jane Doe. Also show the issues in review."
 			>
 				<Options>
 					<Option
@@ -208,7 +210,7 @@ export function FilterChoicesPage() {
 						text="Few chips, and a press edits the whole field. But dropping one value takes two steps."
 						current
 					>
-						{(id) => <Example labelledBy={id} conditions={statusAndJane} />}
+						{(id) => <Example labelledBy={id} conditions={janeOpen} />}
 					</Option>
 					<Option
 						title="B. One chip for each chosen value"
@@ -217,7 +219,7 @@ export function FilterChoicesPage() {
 						{(id) => (
 							<Example
 								labelledBy={id}
-								conditions={statusAndJane}
+								conditions={janeOpen}
 								variants={{ chipPerValue: true }}
 							/>
 						)}
@@ -245,7 +247,7 @@ export function FilterChoicesPage() {
 
 			<Question
 				title="7. How do people choose dates?"
-				text="Open Filter, then show the issues opened in the last 30 days."
+				text="Both start with Open and Jane Doe. Open Filter, then show only what was opened in the last 30 days."
 			>
 				<Options>
 					<Option
@@ -253,7 +255,13 @@ export function FilterChoicesPage() {
 						text="Common ranges take one press. But there are more choices to read."
 						current
 					>
-						{(id) => <Example labelledBy={id} hiddenColumns={dateColumns} />}
+						{(id) => (
+							<Example
+								labelledBy={id}
+								conditions={janeOpen}
+								hiddenColumns={dateColumns}
+							/>
+						)}
 					</Option>
 					<Option
 						title="B. A custom range only"
@@ -262,6 +270,7 @@ export function FilterChoicesPage() {
 						{(id) => (
 							<Example
 								labelledBy={id}
+								conditions={janeOpen}
 								variants={{ date: "range" }}
 								hiddenColumns={dateColumns}
 							/>
@@ -272,7 +281,7 @@ export function FilterChoicesPage() {
 
 			<Question
 				title="8. How do people filter by high priority?"
-				text="Open Filter, then show only the high priority issues."
+				text="Both start with Open and Jane Doe. Open Filter, then show only the high priority issues."
 			>
 				<Options>
 					<Option
@@ -281,7 +290,11 @@ export function FilterChoicesPage() {
 						current
 					>
 						{(id) => (
-							<Example labelledBy={id} hiddenColumns={priorityColumns} />
+							<Example
+								labelledBy={id}
+								conditions={janeOpen}
+								hiddenColumns={priorityColumns}
+							/>
 						)}
 					</Option>
 					<Option
@@ -291,6 +304,7 @@ export function FilterChoicesPage() {
 						{(id) => (
 							<Example
 								labelledBy={id}
+								conditions={janeOpen}
 								variants={{ priority: "checkbox" }}
 								hiddenColumns={priorityColumns}
 							/>
@@ -301,7 +315,7 @@ export function FilterChoicesPage() {
 
 			<Question
 				title="9. What happens when nothing matches?"
-				text="Both start with filters that match nothing."
+				text="Both start with Open and Jane Doe, and one more filter that matches nothing."
 			>
 				<Options>
 					<Option
@@ -328,7 +342,7 @@ export function FilterChoicesPage() {
 
 			<Question
 				title="10. What happens when a filtered column is hidden?"
-				text="Both start filtered by Jane Doe. Hide the Assigned to column."
+				text="Both start with Open and Jane Doe. Hide the Assigned to column."
 			>
 				<Options>
 					<Option

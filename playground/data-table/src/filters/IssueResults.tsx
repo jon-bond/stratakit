@@ -98,7 +98,7 @@ export function IssueResults(props: IssueResultsProps) {
 	// With Apply, the controls change a draft that each popover owns.
 	const renderField = (field: Field) =>
 		variants.apply ? (
-			<ApplyScope filters={filters} fieldIds={[field.id]}>
+			<ApplyScope filters={filters} noun="issues" fieldIds={[field.id]}>
 				{(draft) => control({ field, scope: draft })}
 			</ApplyScope>
 		) : (
@@ -106,7 +106,11 @@ export function IssueResults(props: IssueResultsProps) {
 		);
 	const renderFields = variants.apply
 		? (fields: Field[]) => (
-				<ApplyScope filters={filters} fieldIds={fields.map(({ id }) => id)}>
+				<ApplyScope
+					filters={filters}
+					noun="issues"
+					fieldIds={fields.map(({ id }) => id)}
+				>
 					{(draft) =>
 						fields.map((field) => (
 							<React.Fragment key={field.id}>

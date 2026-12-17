@@ -44,6 +44,39 @@ export function applyConditions<T>(opts: {
 /** Chosen values by field ID. A field with no values has no entry. */
 export type Conditions = Record<string, string[]>;
 
+/** The values chosen for a field, none when it has no condition. */
+export function getChosen(conditions: Conditions, fieldId: string) {
+	return conditions[fieldId] ?? [];
+}
+
+/** The conditions with a field set to these values, or cleared when empty. Pure. */
+export function withValues(opts: {
+	conditions: Conditions;
+	fieldId: string;
+	values: string[];
+}): Conditions {
+	const { conditions, fieldId, values } = opts;
+	const { [fieldId]: _, ...rest } = conditions;
+	return values.length ? { ...rest, [fieldId]: values } : rest;
+}
+
+/** The conditions with one value of a field added, or removed if it was there. Pure. */
+export function withToggledValue(opts: {
+	conditions: Conditions;
+	fieldId: string;
+	value: string;
+}): Conditions {
+	const { conditions, fieldId, value } = opts;
+	const chosen = getChosen(conditions, fieldId);
+	return withValues({
+		conditions,
+		fieldId,
+		values: chosen.includes(value)
+			? chosen.filter((other) => other !== value)
+			: [...chosen, value],
+	});
+}
+
 interface UseCollectionFiltersOptions<T> {
 	records: T[];
 	fields: FilterField<T>[];
@@ -84,33 +117,23 @@ export function useCollectionFilters<T>(
 		[records, isInScope, scope],
 	);
 
-	const matches = React.useMemo(() => {
+	const searched = React.useMemo(() => {
 		const text = search.trim();
-		return applyConditions({
-			records: text
-				? inScope.filter((record) => matchesSearch(record, text))
-				: inScope,
-			fields,
-			conditions,
-		});
-	}, [inScope, search, matchesSearch, fields, conditions]);
+		return text
+			? inScope.filter((record) => matchesSearch(record, text))
+			: inScope;
+	}, [inScope, search, matchesSearch]);
+
+	const matches = React.useMemo(
+		() => applyConditions({ records: searched, fields, conditions }),
+		[searched, fields, conditions],
+	);
 
 	const setValues = (fieldId: string, values: string[]) =>
-		setConditions((old) => {
-			const { [fieldId]: _, ...rest } = old;
-			return values.length ? { ...rest, [fieldId]: values } : rest;
-		});
+		setConditions((old) => withValues({ conditions: old, fieldId, values }));
 
-	const toggleValue = (opts: { fieldId: string; value: string }) => {
-		const { fieldId, value } = opts;
-		const chosen = conditions[fieldId] ?? [];
-		setValues(
-			fieldId,
-			chosen.includes(value)
-				? chosen.filter((other) => other !== value)
-				: [...chosen, value],
-		);
-	};
+	const toggleValue = (opts: { fieldId: string; value: string }) =>
+		setConditions(withToggledValue({ conditions, ...opts }));
 
 	return {
 		fields,
@@ -131,6 +154,9 @@ export function useCollectionFilters<T>(
 			setConditions({});
 		},
 		matches,
+		/** How many records other conditions would match, for a draft. */
+		countMatching: (other: Conditions) =>
+			applyConditions({ records: searched, fields, conditions: other }).length,
 		/** How many records the scope has, filtered or not. */
 		total: inScope.length,
 	};

@@ -184,6 +184,10 @@ test.describe("4. When changes take effect", () => {
 		await closeList(page);
 		await expect(dialog(page)).toBeVisible();
 		await count(ex, "30 of 30 issues");
+		// The popover says what Apply would give, and that it is not applied yet.
+		await expect(dialog(page).getByRole("status")).toHaveText(
+			"Would show 4 of 30 issues. Not applied yet.",
+		);
 		await page.keyboard.press("Escape");
 		await expect(dialog(page)).toHaveCount(0);
 		await count(ex, "30 of 30 issues");
@@ -208,35 +212,54 @@ test.describe("5. How the filters that are on are shown", () => {
 	const chips = (ex: Locator) =>
 		ex.getByRole("list", { name: "Filters that are on" });
 
-	test("both start with Open, In review and Jane Doe", async ({ page }) => {
-		const a = example(page, /^A\. One editable chip for each field/);
-		const b = example(page, /^B\. One chip for each chosen value/);
-		await expect(chips(a).getByRole("listitem")).toHaveText([
+	const a = /^A\. One editable chip for each field/;
+	const b = /^B\. One chip for each chosen value/;
+
+	/** The task: also show the issues in review. */
+	async function tickInReview(ex: Locator, page: Page) {
+		await ex.getByRole("button", { name: "Status: Open", exact: true }).click();
+		await dialog(page).getByRole("checkbox", { name: "In review" }).click();
+		await page.keyboard.press("Escape");
+		await expect(dialog(page)).toHaveCount(0);
+	}
+
+	test("both start with Open and Jane Doe", async ({ page }) => {
+		for (const title of [a, b]) {
+			const ex = example(page, title);
+			await expect(chips(ex).getByRole("listitem")).toHaveText([
+				/^Status: OpenRemove$/,
+				/^Assigned to: Jane Doe \(jane\.doe\)/,
+			]);
+			await count(ex, "4 of 30 issues");
+		}
+	});
+
+	test("A: ticking In review gives one chip for the field", async ({
+		page,
+	}) => {
+		const ex = example(page, a);
+		await tickInReview(ex, page);
+		await count(ex, "5 of 30 issues");
+		await expect(chips(ex).getByRole("listitem")).toHaveText([
 			/^Status: Open or In review/,
 			/^Assigned to: Jane Doe \(jane\.doe\)/,
 		]);
-		await expect(chips(b).getByRole("listitem")).toHaveText([
+	});
+
+	test("B: ticking In review gives a chip for each value", async ({ page }) => {
+		const ex = example(page, b);
+		await tickInReview(ex, page);
+		await count(ex, "5 of 30 issues");
+		await expect(chips(ex).getByRole("listitem")).toHaveText([
 			/^Status: Open/,
 			/^Status: In review/,
 			/^Assigned to: Jane Doe \(jane\.doe\)/,
 		]);
-		await count(a, "5 of 30 issues");
-		await count(b, "5 of 30 issues");
-	});
-
-	test("A: edit the status chip to drop In review", async ({ page }) => {
-		const ex = example(page, /^A\. One editable chip for each field/);
-		await ex
-			.getByRole("button", { name: "Status: Open or In review", exact: true })
-			.click();
-		await dialog(page).getByRole("checkbox", { name: "In review" }).click();
-		await page.keyboard.press("Escape");
-		await count(ex, "4 of 30 issues");
-		expect(await rowIds(ex)).toEqual(janeOpen);
 	});
 
 	test("B: remove the In review chip, by keyboard", async ({ page }) => {
-		const ex = example(page, /^B\. One chip for each chosen value/);
+		const ex = example(page, b);
+		await tickInReview(ex, page);
 		await ex
 			.getByRole("button", { name: "Remove Status: In review", exact: true })
 			.focus();
@@ -249,17 +272,9 @@ test.describe("5. How the filters that are on are shown", () => {
 		]);
 	});
 
-	test("B: a chip opens its field, and clearing removes every chip", async ({
-		page,
-	}) => {
-		const ex = example(page, /^B\. One chip for each chosen value/);
-		await ex.getByRole("button", { name: "Status: Open", exact: true }).click();
-		await dialog(page).getByRole("checkbox", { name: "Open" }).click();
-		await page.keyboard.press("Escape");
-		await expect(chips(ex).getByRole("listitem")).toHaveText([
-			/^Status: In review/,
-			/^Assigned to: Jane Doe \(jane\.doe\)/,
-		]);
+	test("B: clearing removes every chip", async ({ page }) => {
+		const ex = example(page, b);
+		await tickInReview(ex, page);
 		await ex.getByRole("button", { name: "Clear filters" }).click();
 		await count(ex, "30 of 30 issues");
 		await expect(chips(ex)).toHaveCount(0);
@@ -280,45 +295,62 @@ test.describe("6. How values are combined", () => {
 test.describe("7. How people choose dates", () => {
 	const a = /^A\. Presets and a custom range/;
 	const b = /^B\. A custom range only/;
+	const janeLastMonth = ["I-101", "I-102"];
 
-	test("A: the last 30 days is a preset, B has two dates to type", async ({
-		page,
-	}) => {
-		const first = example(page, a);
-		await first.getByRole("button", { name: "Filter", exact: true }).click();
+	test("both start with Open and Jane Doe", async ({ page }) => {
+		for (const title of [a, b]) {
+			await count(example(page, title), "4 of 30 issues");
+		}
+	});
+
+	test("A: the last 30 days is a preset", async ({ page }) => {
+		const ex = example(page, a);
+		await ex.getByRole("button", { name: "Filter (2)", exact: true }).click();
 		await dialog(page).getByRole("radio", { name: "Last 30 days" }).click();
 		await page.keyboard.press("Escape");
 		await expect(dialog(page)).toHaveCount(0);
-		const days = await first.getByRole("status").first().textContent();
-		expect(days).not.toBe("30 of 30 issues");
+		await count(ex, "2 of 30 issues");
+		expect(await rowIds(ex)).toEqual(janeLastMonth);
+	});
 
-		const second = example(page, b);
-		await second.getByRole("button", { name: "Filter", exact: true }).click();
+	test("B: the same range takes two dates", async ({ page }) => {
+		const ex = example(page, b);
+		await ex.getByRole("button", { name: "Filter (2)", exact: true }).click();
 		await expect(
 			dialog(page).getByRole("radio", { name: "Last 30 days" }),
 		).toHaveCount(0);
 		await dialog(page).getByLabel("From").fill("2026-11-17");
 		await dialog(page).getByLabel("To").fill("2026-12-17");
 		await page.keyboard.press("Escape");
-		await count(second, days ?? "");
+		await count(ex, "2 of 30 issues");
+		expect(await rowIds(ex)).toEqual(janeLastMonth);
 	});
 });
 
 test.describe("8. How people filter by high priority", () => {
 	const a = /^A\. Any, Yes or No/;
 	const b = /^B\. A High priority only checkbox/;
+	const janeHigh = ["I-101", "I-104"];
 
-	test("both reach the same high priority issues", async ({ page }) => {
-		const first = example(page, a);
-		await first.getByRole("button", { name: "Filter", exact: true }).click();
+	test("both start with Open and Jane Doe", async ({ page }) => {
+		for (const title of [a, b]) {
+			await count(example(page, title), "4 of 30 issues");
+		}
+	});
+
+	test("A: Yes", async ({ page }) => {
+		const ex = example(page, a);
+		await ex.getByRole("button", { name: "Filter (2)", exact: true }).click();
 		await dialog(page).getByRole("radio", { name: "Yes" }).click();
 		await page.keyboard.press("Escape");
 		await expect(dialog(page)).toHaveCount(0);
-		const yes = await first.getByRole("status").first().textContent();
-		expect(yes).not.toBe("30 of 30 issues");
+		await count(ex, "2 of 30 issues");
+		expect(await rowIds(ex)).toEqual(janeHigh);
+	});
 
-		const second = example(page, b);
-		await second.getByRole("button", { name: "Filter", exact: true }).click();
+	test("B: the checkbox", async ({ page }) => {
+		const ex = example(page, b);
+		await ex.getByRole("button", { name: "Filter (2)", exact: true }).click();
 		await expect(dialog(page).getByRole("radio", { name: "Yes" })).toHaveCount(
 			0,
 		);
@@ -326,7 +358,8 @@ test.describe("8. How people filter by high priority", () => {
 			.getByRole("checkbox", { name: "High priority only" })
 			.check();
 		await page.keyboard.press("Escape");
-		await count(second, yes ?? "");
+		await count(ex, "2 of 30 issues");
+		expect(await rowIds(ex)).toEqual(janeHigh);
 	});
 });
 
@@ -336,6 +369,15 @@ test.describe("9. What happens when nothing matches", () => {
 		const second = example(page, /^B\. Replace the table/);
 		await count(first, "0 of 30 issues");
 		await count(second, "0 of 30 issues");
+		// Jane Doe's filters are still on, with one more that empties the result.
+		for (const ex of [first, second]) {
+			await expect(
+				ex.getByRole("button", { name: /^Assigned to: Jane Doe/ }),
+			).toBeVisible();
+			await expect(
+				ex.getByRole("button", { name: /^Status: Open/ }),
+			).toBeVisible();
+		}
 		await expect(first.getByRole("columnheader")).toHaveCount(4);
 		await expect(second.getByRole("columnheader")).toHaveCount(0);
 		await expect(second.getByText(/^No issues match/)).toBeVisible();
@@ -350,8 +392,8 @@ test.describe("10. What happens when a filtered column is hidden", () => {
 	test("A keeps the filter, B removes it", async ({ page }) => {
 		const first = example(page, /^A\. Keep the filter and its chip/);
 		const second = example(page, /^B\. Remove the filter/);
-		await count(first, "8 of 30 issues");
-		await count(second, "8 of 30 issues");
+		await count(first, "4 of 30 issues");
+		await count(second, "4 of 30 issues");
 		await first
 			.getByRole("checkbox", { name: "Hide the Assigned to column" })
 			.check();
@@ -361,14 +403,18 @@ test.describe("10. What happens when a filtered column is hidden", () => {
 		await expect(
 			first.getByRole("columnheader", { name: /Assigned to/ }),
 		).toHaveCount(0);
-		await count(first, "8 of 30 issues");
+		await count(first, "4 of 30 issues");
 		await expect(
 			first.getByRole("button", { name: /^Assigned to: Jane Doe/ }),
 		).toBeVisible();
-		await count(second, "30 of 30 issues");
+		// Only the Assigned to filter goes. Open stays.
+		await count(second, "17 of 30 issues");
 		await expect(
 			second.getByRole("button", { name: /^Assigned to:/ }),
 		).toHaveCount(0);
+		await expect(
+			second.getByRole("button", { name: /^Status: Open/ }),
+		).toBeVisible();
 	});
 });
 
