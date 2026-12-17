@@ -13,7 +13,8 @@ import { svgTableLarge } from "@stratakit/icons/table";
 import { Icon } from "@stratakit/mui";
 import { AskPage } from "./filters/AskPage.tsx";
 import { DiscoveryPage } from "./filters/DiscoveryPage.tsx";
-import { FilterBarPage, LayoutsPage } from "./filters/PrototypePages.tsx";
+import { FilterBarPage } from "./filters/IssueBarPage.tsx";
+import { LayoutsPage } from "./filters/PrototypePages.tsx";
 import {
 	FullTablePage,
 	IndentPage,

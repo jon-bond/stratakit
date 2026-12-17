@@ -1,0 +1,159 @@
+/*---------------------------------------------------------------------------------------------
+ * Copyright (c) Bentley Systems, Incorporated. All rights reserved.
+ * See LICENSE.md in the project root for license terms and full copyright notice.
+ *--------------------------------------------------------------------------------------------*/
+import * as React from "react";
+import Button from "@mui/material/Button";
+import Typography from "@mui/material/Typography";
+import { FilterButton, FilterChips, SearchField } from "./FilterBar.tsx";
+import { IssueFieldControl } from "./IssueFieldControls.tsx";
+import { IssueTable } from "./IssueTable.tsx";
+import {
+	isInIssueScope,
+	issueFields,
+	issueScope,
+	issues,
+	matchesIssue,
+} from "./issues.ts";
+import { useCollectionFilters } from "./useCollectionFilters.ts";
+
+import type { IssueColumnId } from "./IssueTable.tsx";
+import type { Issue } from "./issues.ts";
+import type { CollectionFilters, Conditions } from "./useCollectionFilters.ts";
+
+import appStyles from "../App.module.css";
+import styles from "./filters.module.css";
+
+/** Issues have one fixed scope, so there is no scope picker. */
+export function useIssueFilters(conditions?: Conditions) {
+	return useCollectionFilters({
+		records: issues,
+		fields: issueFields,
+		matchesSearch: matchesIssue,
+		isInScope: isInIssueScope,
+		initialScope: issueScope,
+		initialConditions: conditions,
+	});
+}
+
+export interface IssueResultsProps {
+	filters: CollectionFilters<Issue>;
+	/** Hidden columns keep their filters and chips. */
+	hiddenColumns?: IssueColumnId[];
+	/** Whether ⌘F or Ctrl+F goes to this search. At most one on a page. */
+	shortcut?: boolean;
+	headingLevel?: 2 | 4;
+	/** For moving focus here, after something else has changed the results. */
+	titleRef?: React.RefObject<HTMLHeadingElement | null>;
+}
+
+/** The bar, the chips, the count and the results, for issues. */
+export function IssueResults(props: IssueResultsProps) {
+	const {
+		filters,
+		hiddenColumns,
+		shortcut = false,
+		headingLevel = 2,
+		titleRef: titleRefProp,
+	} = props;
+
+	const titleId = React.useId();
+	const ownTitleRef = React.useRef<HTMLHeadingElement>(null);
+	const titleRef = titleRefProp ?? ownTitleRef;
+	const filterButtonRef = React.useRef<HTMLButtonElement>(null);
+
+	const { matches, total } = filters;
+	const countText = `${matches.length} of ${total} issues`;
+	const renderField = (field: (typeof filters.fields)[number]) => (
+		<IssueFieldControl field={field} filters={filters} />
+	);
+
+	return (
+		<div className={styles.results}>
+			<div className={styles.bar}>
+				<div className={styles.titleLine}>
+					<Typography
+						ref={titleRef}
+						id={titleId}
+						tabIndex={-1}
+						variant="subtitle-md"
+						render={headingLevel === 2 ? <h2 /> : <h4 />}
+						className={`${appStyles.heading} ${styles.title}`}
+					>
+						Issues
+					</Typography>
+					<div className={styles.countLine}>
+						<Typography role="status">{countText}</Typography>
+					</div>
+				</div>
+				<div className={styles.tools}>
+					<SearchField
+						label="Search ID or title"
+						value={filters.search}
+						onChange={filters.setSearch}
+						shortcut={shortcut}
+					/>
+					<FilterButton
+						ref={filterButtonRef}
+						noun="issues"
+						filters={filters}
+						countText={countText}
+						renderField={renderField}
+					/>
+				</div>
+			</div>
+
+			<FilterChips
+				filters={filters}
+				countText={countText}
+				filterButtonRef={filterButtonRef}
+				renderField={renderField}
+			/>
+
+			{/* Stays when nothing matches: the headers are a way back. */}
+			<IssueTable
+				filters={filters}
+				labelledBy={titleId}
+				countText={countText}
+				hiddenColumns={hiddenColumns}
+			/>
+
+			{matches.length === 0 && (
+				<NoMatches filters={filters} filterButtonRef={filterButtonRef} />
+			)}
+		</div>
+	);
+}
+
+interface NoMatchesProps {
+	filters: CollectionFilters<Issue>;
+	filterButtonRef: React.RefObject<HTMLButtonElement | null>;
+}
+
+/** Names what to clear, because clearing only the filters may not be enough. */
+function NoMatches(props: NoMatchesProps) {
+	const { filters, filterButtonRef } = props;
+	const hasConditions = Object.keys(filters.conditions).length > 0;
+	const hasSearch = filters.search.trim() !== "";
+	const [cause, action] =
+		hasConditions && hasSearch
+			? ["this search and these filters", "Clear search and filters"]
+			: hasSearch
+				? ["this search", "Clear search"]
+				: ["these filters", "Clear filters"];
+	return (
+		<div className={styles.empty}>
+			<Typography variant="subtitle-lg" render={<p />}>
+				No issues match {cause}.
+			</Typography>
+			<Button
+				onClick={() => {
+					filters.clearSearchAndConditions();
+					filterButtonRef.current?.focus();
+				}}
+			>
+				{action}
+			</Button>
+		</div>
+	);
+}

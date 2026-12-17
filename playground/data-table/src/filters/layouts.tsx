@@ -126,14 +126,17 @@ export function ClashTable(props: ClashTableProps) {
 	);
 }
 
-interface FieldHeaderProps {
-	field: FilterField<Clash>;
-	filters: CollectionFilters<Clash>;
+interface FieldHeaderProps<T> {
+	field: FilterField<T>;
+	filters: CollectionFilters<T>;
 	countText: string;
+	/** Draws the field's control. Without it, the field is a checklist. */
+	renderField?: (field: FilterField<T>) => React.ReactNode;
 }
 
-function FieldHeader(props: FieldHeaderProps) {
-	const { field, filters, countText } = props;
+/** A column title with a button that opens that field's filter. */
+export function FieldHeader<T>(props: FieldHeaderProps<T>) {
+	const { field, filters, countText, renderField } = props;
 	const [anchorEl, setAnchorEl] = React.useState<Element | null>(null);
 	const filtered = Boolean(filters.conditions[field.id]);
 	return (
@@ -157,7 +160,9 @@ function FieldHeader(props: FieldHeaderProps) {
 				countText={countText}
 				aria-label={`${field.label} filter`}
 			>
-				<FieldChecklist field={field} filters={filters} />
+				{renderField?.(field) ?? (
+					<FieldChecklist field={field} filters={filters} />
+				)}
 			</FilterPopover>
 		</span>
 	);

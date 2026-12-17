@@ -138,6 +138,18 @@
 	justify-self: start;
 }
 
+/* A name with its login beneath, wherever an account is shown. */
+.account {
+	display: grid;
+	min-inline-size: 0;
+}
+
+.dateRange {
+	display: grid;
+	gap: var(--stratakit-space-200);
+	margin-block-start: var(--stratakit-space-200);
+}
+
 .fieldHeader {
 	display: inline-flex;
 	align-items: center;

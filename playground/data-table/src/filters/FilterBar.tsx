@@ -120,10 +120,12 @@ interface FilterButtonProps<T> {
 	noun: string;
 	filters: CollectionFilters<T>;
 	countText: string;
+	/** Draws one field's control. Without it, a field is a checklist. */
+	renderField?: (field: FilterField<T>) => React.ReactNode;
 }
 
 export function FilterButton<T>(props: FilterButtonProps<T>) {
-	const { ref, noun, filters, countText } = props;
+	const { ref, noun, filters, countText, renderField } = props;
 	const [anchorEl, setAnchorEl] = React.useState<Element | null>(null);
 	const headingId = React.useId();
 	// Fields, not ticks, so the number matches the chips.
@@ -161,7 +163,11 @@ export function FilterButton<T>(props: FilterButtonProps<T>) {
 					</Typography>
 				</div>
 				{filters.fields.map((field) => (
-					<FieldChecklist key={field.id} field={field} filters={filters} />
+					<React.Fragment key={field.id}>
+						{renderField?.(field) ?? (
+							<FieldChecklist field={field} filters={filters} />
+						)}
+					</React.Fragment>
 				))}
 				{count > 0 && (
 					<Button
@@ -185,10 +191,12 @@ interface FilterChipsProps<T> {
 	countText: string;
 	/** Takes focus when the chip or button that had it goes away. */
 	filterButtonRef: React.RefObject<HTMLButtonElement | null>;
+	/** Draws one field's control. Without it, a field is a checklist. */
+	renderField?: (field: FilterField<T>) => React.ReactNode;
 }
 
 export function FilterChips<T>(props: FilterChipsProps<T>) {
-	const { filters, countText, filterButtonRef } = props;
+	const { filters, countText, filterButtonRef, renderField } = props;
 	const listRef = React.useRef<HTMLUListElement>(null);
 
 	const [editing, setEditing] = React.useState<{
@@ -259,7 +267,10 @@ export function FilterChips<T>(props: FilterChipsProps<T>) {
 				countText={countText}
 				aria-label={editing ? `${editing.field.label} filter` : undefined}
 			>
-				{editing && <FieldChecklist field={editing.field} filters={filters} />}
+				{editing &&
+					(renderField?.(editing.field) ?? (
+						<FieldChecklist field={editing.field} filters={filters} />
+					))}
 			</FilterPopover>
 		</div>
 	);

@@ -503,6 +503,7 @@ export {
 	describeAccount,
 	describeDateCondition,
 	findAccounts,
+	formatDate,
 	getAccount,
 	getDateRange,
 	isInIssueScope,
