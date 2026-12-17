@@ -9,7 +9,7 @@ import { interpret } from "../src/filters/ask.ts";
 import type { Page } from "@playwright/test";
 
 const askBox = (page: Page) =>
-	page.getByRole("textbox", { name: "Ask for filters", exact: true });
+	page.getByRole("combobox", { name: "Search or ask a question", exact: true });
 const button = (page: Page, name: string) =>
 	page.getByRole("button", { name, exact: true });
 const outcome = (page: Page) => page.getByTestId("ask-outcome");
@@ -21,15 +21,14 @@ const chips = (page: Page) =>
 	page
 		.getByRole("list", { name: "Filters that are on" })
 		.getByRole("button", { name: /^(?!Remove )/ });
-const search = (page: Page) =>
-	page.getByRole("searchbox", { name: "Search ID or element" });
+const search = askBox;
 const suggestions = (page: Page) =>
 	page.getByRole("list", { name: "Suggestions" }).getByRole("listitem");
 
 async function ask(page: Page, request: string) {
-	await button(page, request).click();
-	await expect(askBox(page)).toHaveValue(request);
-	await button(page, "Ask").click();
+	await askBox(page).fill(request);
+	await page.getByRole("option").filter({ hasText: request }).last().click();
+	await expect(page.getByRole("listbox")).toHaveCount(0);
 }
 
 test.describe("interpret", () => {
@@ -215,17 +214,42 @@ test.describe("ask for filters page", () => {
 		await expect(askBox(page)).toBeFocused();
 	});
 
-	test("a request that isn't an example says the demo only knows its examples", async ({
+	test("focus offers questions and typing previews without applying", async ({
 		page,
 	}) => {
-		await ask(page, "everything that isn't resolved");
-		await askBox(page).fill("show me the pier clashes");
+		const field = askBox(page);
+		await field.click();
+		await expect(page.getByText("Try asking", { exact: true })).toBeVisible();
+		await field.fill("open clashes on beams");
+		await expect(
+			page
+				.getByRole("option")
+				.filter({ hasText: "open clashes on beams" })
+				.last(),
+		).toContainText("Status: Open · Search: Beam · 2 results");
+		await count(page, "8 of 8 clashes in North span");
+		await field.press("ArrowDown");
+		await field.press("ArrowDown");
+		await field.press("Enter");
+		await expect(chips(page)).toHaveText(["Status: Open"]);
+		await expect(field).toHaveValue("Beam");
+		await count(page, "2 of 8 clashes in North span");
+		await field.fill("new");
+		await field.press("Escape");
+		await expect(field).toHaveValue("Beam");
+		await count(page, "2 of 8 clashes in North span");
+	});
+
+	test("Enter searches literal text within active filters", async ({
+		page,
+	}) => {
+		await ask(page, "show me open clashes");
+		await askBox(page).fill("C-104");
 		await askBox(page).press("Enter");
-		await expect(outcome(page)).toHaveText(
-			"This demo only knows its six examples. Choose one and press Ask. Nothing has changed.",
-		);
-		await expect(button(page, "Search for these words instead")).toHaveCount(0);
-		await count(page, "5 of 8 clashes in North span");
+		await count(page, "1 of 8 clashes in North span");
+		await expect(chips(page)).toHaveText(["Status: Open"]);
+		await button(page, "Clear").click();
+		await count(page, "3 of 8 clashes in North span");
 	});
 
 	test("accepting a suggestion makes it a normal chip", async ({ page }) => {
@@ -281,6 +305,71 @@ test.describe("ask for filters page", () => {
 		await expect(button(page, "Undo")).toHaveCount(0);
 	});
 
+	for (const source of ["chips", "popover"]) {
+		test(`clear from ${source} keeps search and can be undone`, async ({
+			page,
+		}) => {
+			await expect(button(page, "Clear filters")).toHaveCount(0);
+			await expect(button(page, "Undo")).toHaveCount(0);
+			await ask(page, "open clearance clashes on beams");
+			await expect(button(page, "Undo")).toBeVisible();
+			if (source === "popover") await button(page, "Filter (2)").click();
+			const scope = source === "popover" ? page.getByRole("dialog") : page;
+			await scope
+				.getByRole("button", { name: "Clear filters", exact: true })
+				.click();
+			await expect(outcome(page)).toHaveText("Filters cleared.");
+			await expect(button(page, "Clear filters")).toHaveCount(0);
+			await expect(search(page)).toHaveValue("Beam");
+			await expect(chips(page)).toHaveCount(0);
+			await button(page, "Undo").click();
+			await expect(chips(page)).toHaveText(["Status: Open", "Type: Clearance"]);
+			await expect(search(page)).toHaveValue("Beam");
+			await expect(button(page, "Undo")).toHaveCount(0);
+		});
+	}
+
+	test("manual edits dismiss stale feedback and Undo", async ({ page }) => {
+		await expect(page.getByRole("checkbox", { name: "Open only" })).toHaveCount(
+			0,
+		);
+		await button(page, "Filter").click();
+		await page
+			.getByRole("dialog")
+			.getByRole("checkbox", { name: "Open", exact: true })
+			.click();
+		await page.keyboard.press("Escape");
+		await expect(button(page, "Clear filters")).toBeVisible();
+		await expect(button(page, "Undo")).toHaveCount(0);
+		await ask(page, "new or open collisions");
+		await button(page, "Remove Type: Collision").click();
+		await expect(button(page, "Undo")).toHaveCount(0);
+		await expect(outcome(page)).toBeEmpty();
+		await ask(page, "open clashes that need more room");
+		await button(page, "Filter (1)").click();
+		await page
+			.getByRole("dialog")
+			.getByRole("checkbox", { name: "New" })
+			.click();
+		await page.keyboard.press("Escape");
+		await expect(button(page, "Undo")).toHaveCount(0);
+		await expect(suggestions(page)).toHaveCount(0);
+	});
+
+	test("Undo restores both search and filters after clearing empty results", async ({
+		page,
+	}) => {
+		await ask(page, "show me open clashes");
+		await askBox(page).fill("C-102");
+		await askBox(page).press("Enter");
+		await button(page, "Clear search and filters").click();
+		await count(page, "8 of 8 clashes in North span");
+		await button(page, "Undo").click();
+		await expect(search(page)).toHaveValue("C-102");
+		await expect(chips(page)).toHaveText(["Status: Open"]);
+		await count(page, "0 of 8 clashes in North span");
+	});
+
 	test("the outcome is announced", async ({ page }) => {
 		// Rendered empty up front, because a live region that mounts with its text often isn't read.
 		await expect(outcome(page)).toHaveRole("status");
@@ -321,9 +410,8 @@ test.describe("ask for filters page", () => {
 			await check("suggestion");
 			await ask(page, "clashes older than 30 days");
 			await check("not-understood");
-			await askBox(page).fill("hello");
-			await button(page, "Ask").click();
-			await check("unknown");
+			await askBox(page).fill("open");
+			await check("preview");
 		});
 	}
 });

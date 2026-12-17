@@ -42,6 +42,9 @@ const layouts = [
 export interface ClashResultsProps extends Partial<FieldValueOptions> {
 	filters: CollectionFilters<Clash>;
 	layout: Layout;
+	searchControl?: React.ReactNode;
+	hideQuickFilter?: boolean;
+	filterFeedback?: React.ReactNode;
 	/** Leave out to show one layout with no switch. */
 	onLayoutChange?: (layout: Layout) => void;
 	switchLabels?: "icons" | "both";
@@ -124,18 +127,22 @@ export function ClashResults(props: ClashResultsProps) {
 							: styles.tools
 					}
 				>
-					<SearchField
-						label="Search ID or element"
-						value={filters.search}
-						onChange={filters.setSearch}
-						shortcut={shortcut}
-					/>
-					<QuickFilter
-						label="Open only"
-						filters={filters}
-						fieldId="status"
-						value="Open"
-					/>
+					{props.searchControl ?? (
+						<SearchField
+							label="Search ID or element"
+							value={filters.search}
+							onChange={filters.setSearch}
+							shortcut={shortcut}
+						/>
+					)}
+					{!props.hideQuickFilter && (
+						<QuickFilter
+							label="Open only"
+							filters={filters}
+							fieldId="status"
+							value="Open"
+						/>
+					)}
 					<FilterButton
 						ref={filterButtonRef}
 						noun="clashes"
@@ -151,6 +158,8 @@ export function ClashResults(props: ClashResultsProps) {
 				countText={countText}
 				filterButtonRef={filterButtonRef}
 			/>
+
+			{props.filterFeedback}
 
 			{failed && (
 				<Alert
@@ -243,8 +252,7 @@ function NoMatches(props: NoMatchesProps) {
 			</Typography>
 			<Button
 				onClick={() => {
-					filters.setSearch("");
-					filters.clearConditions();
+					filters.clearSearchAndConditions();
 					filterButtonRef.current?.focus();
 				}}
 			>

@@ -91,6 +91,7 @@
 
 /* Shares the title's line while there is room for both. */
 .toolsEnd {
+	max-inline-size: 100%;
 	flex: 0 1 auto;
 }
 
@@ -321,56 +322,33 @@
 
 /* Ask for filters ---------------------------------------------------------- */
 
-.askBody {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr);
-	gap: var(--stratakit-space-600);
-}
-
-.ask {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr);
-	gap: var(--stratakit-space-400);
-}
-
-.askForm {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: end;
-	gap: var(--stratakit-space-300);
-}
-
 .askField {
-	flex: 1 1 15rem;
+	inline-size: 26rem;
+	max-inline-size: 100%;
 	min-inline-size: 0;
 }
 
-.askExamples {
-	display: grid;
-	gap: var(--stratakit-space-200);
+.askGroup {
+	padding: var(--stratakit-space-200) var(--stratakit-space-300);
+	border-block-end: 1px solid var(--stratakit-color-border-neutral-muted);
 }
 
-.plainButtons {
-	display: flex;
-	flex-wrap: wrap;
-	gap: var(--stratakit-space-200);
-	margin: 0;
+.askOptions {
 	padding: 0;
-	list-style: none;
+	margin: 0;
 }
 
-/* Whole sentences, which have to wrap on a phone. */
-.exampleButton {
-	block-size: auto;
-	min-block-size: var(--stratakit-space-700);
-	max-inline-size: 100%;
+.askOption {
+	display: grid;
+	gap: var(--stratakit-space-100);
 	white-space: normal;
-	text-align: start;
+	overflow-wrap: anywhere;
 }
 
 .outcome {
-	display: grid;
-	justify-items: start;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
 	gap: var(--stratakit-space-200);
 
 	&:where(:has(.outcomeText:empty)) {

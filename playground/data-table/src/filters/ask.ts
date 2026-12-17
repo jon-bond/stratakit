@@ -135,8 +135,11 @@ function normalize(request: string) {
 
 // ----------------------------------------------------------------------------
 
-/** Simulated answers to the six example requests, by question ID. */
+/** Simulated answers to the example requests, by question ID. */
 const script: Record<string, Record<string, number>> = {
+	"show me open clashes": { "status:Open": 0.97 },
+	"which clashes involve beams": {},
+	"open clashes on beams": { "status:Open": 0.97 },
 	"open clearance clashes on beams": {
 		"status:New": 0.05,
 		"status:Open": 0.97,
@@ -187,4 +190,4 @@ export const examples = Object.keys(script);
 
 /** Knows only the example requests. */
 const scriptedModel: Model = ({ request }) =>
-	script[normalize(request)] ?? null;
+	Object.hasOwn(script, normalize(request)) ? script[normalize(request)] : null;

@@ -4,10 +4,15 @@
  *--------------------------------------------------------------------------------------------*/
 import * as React from "react";
 import { flushSync } from "react-dom";
+import Autocomplete from "@mui/material/Autocomplete";
 import Button from "@mui/material/Button";
 import Divider from "@mui/material/Divider";
+import InputAdornment from "@mui/material/InputAdornment";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
+import { svgSearch } from "@stratakit/icons/search";
+import { svgUndo } from "@stratakit/icons/undo";
+import { Icon } from "@stratakit/mui";
 import { NotesGrid } from "../Notes.tsx";
 import { PageHeader } from "../pages.tsx";
 import { examples, interpret } from "./ask.ts";
@@ -42,8 +47,8 @@ const notes = {
 			text: "There is no date field, so nothing changes. You can search for the words instead.",
 		},
 		{
-			title: "Type a request of your own",
-			text: "The answers are scripted, so the page says it only knows its six examples.",
+			title: "Search for “C-104”",
+			text: "Press Enter to search IDs and element names within the active filters.",
 		},
 	],
 	undecided: [
@@ -74,9 +79,10 @@ export function AskPage() {
 	return (
 		<>
 			<PageHeader title="Ask for filters">
-				Say what you want to see in your own words, and the filters are set for
-				you as normal chips. The answers here are simulated: this demo knows
-				only its six example requests. Fictional data.
+				Focus the search field to try a question, or type to preview matching
+				filters. Choose a suggestion to replace the current filters, or press
+				Enter to search IDs and element names. Suggestions are simulated using
+				fictional data.
 			</PageHeader>
 			<Prototype />
 			<NotesGrid
@@ -98,7 +104,6 @@ interface Snapshot {
 function Prototype() {
 	const filters = useClashFilters();
 
-	const [request, setRequest] = React.useState("");
 	const [message, setMessage] = React.useState("");
 	const [suggestions, setSuggestions] = React.useState<Suggestion[]>([]);
 	/** The words of a request that wasn't understood, to offer a search for. */
@@ -109,28 +114,66 @@ function Prototype() {
 	const outcomeRef = React.useRef<HTMLDivElement>(null);
 	const undoRef = React.useRef<HTMLButtonElement>(null);
 	const suggestionsRef = React.useRef<HTMLUListElement>(null);
-	const examplesId = React.useId();
 
 	const snapshot = (): Snapshot => ({
 		conditions: filters.conditions,
 		search: filters.search,
 	});
 
-	const submit = (event: React.FormEvent) => {
-		event.preventDefault();
-		const text = request.trim();
-		if (!text) return;
-
-		const result = interpret({ request: text });
+	const resetFeedback = () => {
+		setUndo(null);
 		setSuggestions([]);
 		setWords(null);
-		if (result.kind === "unknown") {
+		setMessage("");
+	};
+
+	const clear = (includeSearch: boolean) => {
+		resetFeedback();
+		setUndo(snapshot());
+		if (includeSearch && filters.search) {
+			filters.clearSearchAndConditions();
 			setMessage(
-				"This demo only knows its six examples. Choose one and press Ask. Nothing has changed.",
+				Object.keys(filters.conditions).length
+					? "Search and filters cleared."
+					: "Search cleared.",
 			);
-			return;
+		} else {
+			filters.clearConditions();
+			setMessage("Filters cleared.");
 		}
+	};
+
+	// Only manual edits invalidate the last Ask action. Applying and restoring
+	// a request use the underlying setters directly.
+	const manualFilters: CollectionFilters<Clash> = {
+		...filters,
+		setValues: (field, values) => {
+			resetFeedback();
+			filters.setValues(field, values);
+		},
+		toggleValue: (option) => {
+			resetFeedback();
+			filters.toggleValue(option);
+		},
+		clearConditions: () => clear(false),
+		clearSearchAndConditions: () => clear(true),
+	};
+
+	const search = (text: string) => {
+		setUndo(text === filters.search ? null : snapshot());
+		filters.setSearch(text);
+		setSuggestions([]);
+		setWords(null);
+		setMessage(text ? `Searched for “${text}”.` : "Cleared search.");
+	};
+
+	const apply = (text: string) => {
+		const result = interpret({ request: text });
+		if (result.kind === "unknown") return;
+		setSuggestions([]);
+		setWords(null);
 		if (result.kind === "not-understood") {
+			setUndo(null);
 			setMessage(
 				`Not understood. ${result.reason} Your filters and search haven't changed.`,
 			);
@@ -139,7 +182,16 @@ function Prototype() {
 		}
 
 		// Replaces, so nothing is left over from the last request.
-		setUndo(snapshot());
+		const changed =
+			result.search !== filters.search ||
+			clashFields.some(({ id, values }) =>
+				values.some(
+					(value) =>
+						!!result.on[id]?.includes(value) !==
+						!!filters.conditions[id]?.includes(value),
+				),
+			);
+		setUndo(changed ? snapshot() : null);
 		filters.setConditions(result.on);
 		filters.setSearch(result.search);
 		setSuggestions(result.suggested);
@@ -153,6 +205,7 @@ function Prototype() {
 			// A union, so a value that is already on stays on.
 			const chosen = filters.conditions[fieldId] ?? [];
 			if (!chosen.includes(value)) {
+				setUndo(undo ?? snapshot());
 				filters.setValues(fieldId, [...chosen, value]);
 			}
 			setSuggestions(remaining);
@@ -181,10 +234,7 @@ function Prototype() {
 	const searchWords = () => {
 		if (words === null) return;
 		flushSync(() => {
-			setUndo(snapshot());
-			filters.setSearch(words);
-			setWords(null);
-			setMessage(`Searched for “${words}”.`);
+			search(words);
 		});
 		undoRef.current?.focus();
 	};
@@ -212,121 +262,96 @@ function Prototype() {
 					/>
 					<Typography color="textSecondary">River bridge</Typography>
 				</div>
-				<div className={`${styles.shellBody} ${styles.askBody}`}>
-					<div className={styles.ask}>
-						<form className={styles.askForm} onSubmit={submit}>
-							<TextField
-								className={styles.askField}
-								label="Ask for filters"
-								placeholder="For example, open clashes on beams"
-								value={request}
-								onChange={(event) => setRequest(event.target.value)}
-								inputRef={inputRef}
-								autoComplete="off"
-							/>
-							<Button type="submit" variant="contained" color="primary">
-								Ask
-							</Button>
-						</form>
-
-						<div className={styles.askExamples}>
-							<Typography id={examplesId} color="textSecondary">
-								Examples (simulated answers)
-							</Typography>
-							<ul
-								role="list"
-								aria-labelledby={examplesId}
-								className={styles.plainButtons}
-							>
-								{examples.map((example) => (
-									<li key={example}>
-										<Button
-											variant="outlined"
-											className={styles.exampleButton}
-											onClick={() => {
-												setRequest(example);
-												inputRef.current?.focus();
-											}}
-										>
-											{example}
-										</Button>
-									</li>
-								))}
-							</ul>
-						</div>
-
-						{/* Always there and filled in later, so screen readers notice it change. */}
-						<div className={styles.outcome}>
-							<Typography
-								ref={outcomeRef}
-								role="status"
-								tabIndex={-1}
-								data-testid="ask-outcome"
-								className={styles.outcomeText}
-							>
-								{message}
-							</Typography>
-							{(words !== null || undo) && (
-								<div className={styles.actions}>
-									{words !== null && (
-										<Button variant="outlined" onClick={searchWords}>
-											Search for these words instead
-										</Button>
-									)}
-									{undo && (
-										<Button ref={undoRef} variant="outlined" onClick={restore}>
-											Undo
-										</Button>
-									)}
-								</div>
-							)}
-						</div>
-
-						{suggestions.length > 0 && (
-							<ul
-								ref={suggestionsRef}
-								role="list"
-								aria-label="Suggestions"
-								className={styles.suggestions}
-							>
-								{suggestions.map((suggestion) => (
-									<li
-										key={`${suggestion.fieldId}:${suggestion.value}`}
-										className={styles.suggestion}
-									>
-										<span className={styles.suggestionName}>
-											<strong>Suggested:</strong> {nameOf(suggestion)}
-										</span>
-										<Typography color="textSecondary">
-											If accepted, {countIfAccepted({ filters, suggestion })} of{" "}
-											{filters.total}
-										</Typography>
-										<span className={styles.actions}>
-											<Button
-												variant="outlined"
-												aria-label={`Accept ${nameOf(suggestion)}`}
-												onClick={() => accept(suggestion)}
-											>
-												Accept
-											</Button>
-											<Button
-												variant="text"
-												aria-label={`Dismiss ${nameOf(suggestion)}`}
-												onClick={() => dismiss(suggestion)}
-											>
-												Dismiss
-											</Button>
-										</span>
-									</li>
-								))}
-							</ul>
-						)}
-					</div>
-
+				<div className={styles.shellBody}>
 					<ClashResults
-						filters={filters}
+						filters={manualFilters}
 						layout="table"
 						source="From River bridge"
+						hideQuickFilter
+						searchControl={
+							<AskSearch
+								filters={filters}
+								apply={apply}
+								search={search}
+								inputRef={inputRef}
+							/>
+						}
+						filterFeedback={
+							<>
+								{/* Always there and filled in later, so screen readers notice it change. */}
+								<div className={styles.outcome}>
+									<Typography
+										ref={outcomeRef}
+										role="status"
+										tabIndex={-1}
+										data-testid="ask-outcome"
+										className={styles.outcomeText}
+									>
+										{message}
+									</Typography>
+									{(words !== null || undo) && (
+										<div className={styles.actions}>
+											{words !== null && (
+												<Button variant="outlined" onClick={searchWords}>
+													Search for these words instead
+												</Button>
+											)}
+											{undo && (
+												<Button
+													ref={undoRef}
+													variant="text"
+													startIcon={<Icon href={svgUndo} />}
+													onClick={restore}
+												>
+													Undo
+												</Button>
+											)}
+										</div>
+									)}
+								</div>
+
+								{suggestions.length > 0 && (
+									<ul
+										ref={suggestionsRef}
+										role="list"
+										aria-label="Suggestions"
+										className={styles.suggestions}
+									>
+										{suggestions.map((suggestion) => (
+											<li
+												key={`${suggestion.fieldId}:${suggestion.value}`}
+												className={styles.suggestion}
+											>
+												<span className={styles.suggestionName}>
+													<strong>Suggested:</strong> {nameOf(suggestion)}
+												</span>
+												<Typography color="textSecondary">
+													If accepted,{" "}
+													{countIfAccepted({ filters, suggestion })} of{" "}
+													{filters.total}
+												</Typography>
+												<span className={styles.actions}>
+													<Button
+														variant="outlined"
+														aria-label={`Accept ${nameOf(suggestion)}`}
+														onClick={() => accept(suggestion)}
+													>
+														Accept
+													</Button>
+													<Button
+														variant="text"
+														aria-label={`Dismiss ${nameOf(suggestion)}`}
+														onClick={() => dismiss(suggestion)}
+													>
+														Dismiss
+													</Button>
+												</span>
+											</li>
+										))}
+									</ul>
+								)}
+							</>
+						}
 					/>
 				</div>
 			</div>
@@ -378,14 +403,157 @@ function countIfAccepted(opts: {
 			suggestion.value,
 		],
 	};
-	const text = filters.search.trim();
+	return countMatches(filters.scope, conditions, filters.search);
+}
+
+function countMatches(scope: string, conditions: Conditions, search: string) {
+	const text = search.trim();
 	return clashes.filter(
 		(clash) =>
-			isInSpan(clash, filters.scope) &&
+			isInSpan(clash, scope) &&
 			(!text || matchesClash(clash, text)) &&
 			clashFields.every(
 				({ id, getValue }) =>
 					!conditions[id] || conditions[id].includes(getValue(clash)),
 			),
 	).length;
+}
+
+interface AskSearchProps {
+	filters: CollectionFilters<Clash>;
+	apply: (request: string) => void;
+	search: (text: string) => void;
+	inputRef: React.RefObject<HTMLInputElement | null>;
+}
+
+function AskSearch({ filters, apply, search, inputRef }: AskSearchProps) {
+	// Keep edits separate from the applied search until a choice is made.
+	const [draft, setDraft] = React.useState<string | null>(null);
+	const value = draft ?? filters.search;
+	const text = value.trim();
+	const terms = text
+		.toLowerCase()
+		.replaceAll("’", "'")
+		.replace(/[.?!]+$/, "")
+		.split(/\s+/);
+	const options = examples
+		.filter((example) => terms.every((term) => example.includes(term)))
+		.map((request) => ({
+			request,
+			detail: text ? preview(request, filters.scope) : "",
+		}));
+	if (text) options.unshift({ request: "", detail: `Search for “${text}”` });
+
+	return (
+		<Autocomplete
+			className={styles.askField}
+			freeSolo
+			openOnFocus
+			selectOnFocus
+			value={null}
+			inputValue={value}
+			options={options}
+			filterOptions={(items) => items}
+			getOptionLabel={(item) =>
+				typeof item === "string" ? item : item.request || item.detail
+			}
+			groupBy={(item) =>
+				!text
+					? "Try asking"
+					: item.request
+						? "Suggested filters"
+						: "Text search"
+			}
+			slotProps={{
+				popper: { role: "region", "aria-label": "Search suggestions" },
+			}}
+			renderGroup={({ key, group, children }) => (
+				<li key={key} role="presentation">
+					<Typography
+						aria-hidden
+						className={styles.askGroup}
+						variant="body-sm"
+						color="textSecondary"
+					>
+						{group}
+					</Typography>
+					<ul role="group" aria-label={group} className={styles.askOptions}>
+						{children}
+					</ul>
+				</li>
+			)}
+			onInputChange={(_, next, reason) => {
+				if (reason === "input") setDraft(next);
+				if (reason === "clear") {
+					setDraft(null);
+					if (filters.search) search("");
+				}
+			}}
+			onClose={() => setDraft(null)}
+			onBlur={() => setDraft(null)}
+			onChange={(_, item) => {
+				setDraft(null);
+				if (item === null) return;
+				if (typeof item === "string" || !item.request) search(text);
+				else apply(item.request);
+			}}
+			renderOption={({ key, ...props }, item) => (
+				<li key={key} {...props}>
+					<span className={styles.askOption}>
+						{item.request || item.detail}
+						{item.request && item.detail && (
+							<Typography
+								render={<span />}
+								variant="body-sm"
+								color="textSecondary"
+							>
+								{item.detail}
+							</Typography>
+						)}
+					</span>
+				</li>
+			)}
+			renderInput={(params) => (
+				<TextField
+					{...params}
+					inputRef={inputRef}
+					label={
+						<span className={appStyles.visuallyHidden}>
+							Search or ask a question
+						</span>
+					}
+					placeholder="Search or ask a question…"
+					slotProps={{
+						...params.slotProps,
+						input: {
+							...params.slotProps.input,
+							startAdornment: (
+								<InputAdornment position="start">
+									<Icon href={svgSearch} />
+								</InputAdornment>
+							),
+						},
+					}}
+				/>
+			)}
+		/>
+	);
+}
+
+function preview(request: string, scope: string) {
+	const result = interpret({ request });
+	if (result.kind !== "understood")
+		return result.kind === "not-understood" ? result.reason : "";
+	const parts = clashFields
+		.filter((field) => result.on[field.id])
+		.map(
+			(field) =>
+				`${field.label}: ${describeValues(field, result.on[field.id])}`,
+		);
+	if (result.search) parts.push(`Search: ${result.search}`);
+	const count = countMatches(scope, result.on, result.search);
+	parts.push(`${count} ${count === 1 ? "result" : "results"}`);
+	for (const suggestion of result.suggested)
+		parts.push(`Optional: ${nameOf(suggestion)}`);
+	return parts.join(" · ");
 }

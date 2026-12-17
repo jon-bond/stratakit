@@ -163,9 +163,18 @@ export function FilterButton<T>(props: FilterButtonProps<T>) {
 				{filters.fields.map((field) => (
 					<FieldChecklist key={field.id} field={field} filters={filters} />
 				))}
-				<Button className={styles.start} onClick={filters.clearConditions}>
-					Clear filters
-				</Button>
+				{count > 0 && (
+					<Button
+						variant="text"
+						className={styles.start}
+						onClick={() => {
+							filters.clearConditions();
+							setAnchorEl(null);
+						}}
+					>
+						Clear filters
+					</Button>
+				)}
 			</FilterPopover>
 		</>
 	);
@@ -230,6 +239,7 @@ export function FilterChips<T>(props: FilterChipsProps<T>) {
 				))}
 			</ul>
 			<Button
+				variant="text"
 				onClick={() => {
 					filters.clearConditions();
 					filterButtonRef.current?.focus();

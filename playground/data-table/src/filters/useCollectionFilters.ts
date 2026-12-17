@@ -99,6 +99,10 @@ export function useCollectionFilters<T>(
 		setConditions,
 		/** Leaves the search and the scope alone. */
 		clearConditions: () => setConditions({}),
+		clearSearchAndConditions: () => {
+			setSearch("");
+			setConditions({});
+		},
 		matches,
 		/** How many records the scope has, filtered or not. */
 		total: inScope.length,
