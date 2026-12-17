@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import Autocomplete from "@mui/material/Autocomplete";
 import IconButton from "@mui/material/IconButton";
 import InputAdornment from "@mui/material/InputAdornment";
+import Popper from "@mui/material/Popper";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { svgDismissCircle } from "@stratakit/icons/dismiss-circle";
@@ -63,33 +64,9 @@ export function SearchBox(props: SearchBoxProps) {
 	const hintId = React.useId();
 	const label = "Search this project";
 	const inPanel = listContainer !== undefined;
-	const boxRef = React.useRef<HTMLDivElement>(null);
-
-	// The list opens under the box but is as wide as the app around it.
-	const widePopper = React.useMemo(() => {
-		const shell = () =>
-			boxRef.current?.closest<HTMLElement>("[data-search-shell]");
-		return {
-			anchorEl: () => {
-				const box = boxRef.current?.getBoundingClientRect();
-				const area = shell()?.getBoundingClientRect() ?? box;
-				return {
-					getBoundingClientRect: () =>
-						new DOMRect(
-							area?.left ?? 0,
-							box?.top ?? 0,
-							area?.width ?? 0,
-							box?.height ?? 0,
-						),
-				};
-			},
-			style: { width: shell()?.clientWidth },
-		};
-	}, []);
 
 	return (
 		<Autocomplete<Row>
-			ref={boxRef}
 			className={styles.box}
 			options={rows}
 			value={null}
@@ -123,7 +100,7 @@ export function SearchBox(props: SearchBoxProps) {
 					}
 				: {
 						openOnFocus: true,
-						slotProps: { popper: widePopper },
+						slots: { popper: WidePopper },
 					})}
 			renderInput={(params) => (
 				<TextField
@@ -188,6 +165,34 @@ export function SearchBox(props: SearchBoxProps) {
 					}}
 				/>
 			)}
+		/>
+	);
+}
+
+/** Opens under the box, but is as wide as the app around it. */
+function WidePopper(props: PopperProps) {
+	const { anchorEl, style, ...rest } = props;
+	const box = typeof anchorEl === "function" ? anchorEl() : anchorEl;
+	const shell =
+		box instanceof Element ? box.closest("[data-search-shell]") : null;
+	if (!(box instanceof Element) || !shell) {
+		return <Popper {...rest} anchorEl={anchorEl} style={style} />;
+	}
+	const area = shell.getBoundingClientRect();
+	const virtualAnchor = {
+		getBoundingClientRect: () =>
+			new DOMRect(
+				area.left,
+				box.getBoundingClientRect().top,
+				area.width,
+				box.getBoundingClientRect().height,
+			),
+	};
+	return (
+		<Popper
+			{...rest}
+			anchorEl={virtualAnchor}
+			style={{ ...style, width: area.width }}
 		/>
 	);
 }
