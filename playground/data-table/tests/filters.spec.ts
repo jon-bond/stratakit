@@ -22,9 +22,26 @@ const count = (page: Page, text: string) =>
 	expect(page.getByRole("status").first()).toHaveText(text);
 const rowIds = (page: Page) => page.locator("tbody th").allTextContents();
 
+/**
+ * The Filter bar page is on issues now (see issue-bar.spec.ts). The clash table
+ * still lives in the first prototype of the Layouts page, so these tests use
+ * that, with the Choices below it removed to leave one bar on the page.
+ */
+async function openClashTable(page: Page) {
+	await page.goto("/#/filters/layouts");
+	await page.evaluate(() => {
+		for (const section of document.querySelectorAll(
+			"main section:not([aria-label=Prototype])",
+		)) {
+			section.remove();
+		}
+	});
+	await button(page.getByRole("group", { name: "Layout" }), "Table").click();
+}
+
 test.describe("filter bar", () => {
 	test.beforeEach(async ({ page }) => {
-		await page.goto("/#/filters/bar");
+		await openClashTable(page);
 		await count(page, "8 of 8 clashes in North span");
 		// Text reflows when the font arrives, which moves what popovers hang from.
 		await page.evaluate(() => document.fonts.ready);
@@ -201,6 +218,8 @@ test.describe("filter bar", () => {
 		expect(await press()).toBe(true);
 
 		await page.goto("/#/filters");
+		// Reloads, because the page no longer matches what React drew.
+		await page.reload();
 		await expect(page.getByRole("heading", { level: 1 })).toHaveText(
 			"Filters: what we found",
 		);
@@ -305,7 +324,7 @@ for (const mode of ["light", "dark", "forced"] as const) {
 			colorScheme: mode === "dark" ? "dark" : "light",
 			forcedColors: mode === "forced" ? "active" : "none",
 		});
-		await page.goto("/#/filters/bar");
+		await openClashTable(page);
 		const check = async (name: string) => {
 			await page.screenshot({
 				path: `${testInfo.config.rootDir}/../node_modules/.tmp/shots/${mode}-filters-${name}.png`,
