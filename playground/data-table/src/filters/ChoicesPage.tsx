@@ -2,6 +2,9 @@
  * Copyright (c) Bentley Systems, Incorporated. All rights reserved.
  * See LICENSE.md in the project root for license terms and full copyright notice.
  *--------------------------------------------------------------------------------------------*/
+import * as React from "react";
+import Checkbox from "@mui/material/Checkbox";
+import FormControlLabel from "@mui/material/FormControlLabel";
 import { Option, Options, PageHeader, Question } from "../pages.tsx";
 import { IssueResults, useIssueFilters } from "./IssueResults.tsx";
 import { accounts } from "./issues.ts";
@@ -20,6 +23,52 @@ const statusAndJane: Conditions = {
 	status: ["Open", "In review"],
 	assignee: [accounts[0].id],
 };
+
+// Columns for the examples that need the date or priority column.
+const dateColumns: IssueColumnId[] = ["title", "usersAffected", "highPriority"];
+const priorityColumns: IssueColumnId[] = ["title", "usersAffected", "opened"];
+
+/** Nothing opened in 2027 yet. */
+const nothingMatches: Conditions = { opened: ["2027-01-01.."] };
+
+interface HiddenColumnExampleProps {
+	labelledBy: string;
+	/** Whether hiding the column leaves its filter on. */
+	keepFilter?: boolean;
+}
+
+/** Hiding the Assigned to column, and what that does to its filter. */
+function HiddenColumnExample(props: HiddenColumnExampleProps) {
+	const { labelledBy, keepFilter = false } = props;
+	const filters = useIssueFilters({ assignee: [accounts[0].id] });
+	const [hidden, setHidden] = React.useState(false);
+	const hiddenColumns = React.useMemo<IssueColumnId[]>(
+		() => [...taskColumns, ...(hidden ? ["assignee" as const] : [])],
+		[hidden],
+	);
+	return (
+		<div role="group" aria-labelledby={labelledBy}>
+			<FormControlLabel
+				label="Hide the Assigned to column"
+				control={
+					<Checkbox
+						checked={hidden}
+						onChange={(event) => {
+							setHidden(event.target.checked);
+							if (event.target.checked && !keepFilter)
+								filters.setValues("assignee", []);
+						}}
+					/>
+				}
+			/>
+			<IssueResults
+				filters={filters}
+				hiddenColumns={hiddenColumns}
+				headingLevel={4}
+			/>
+		</div>
+	);
+}
 
 interface ExampleProps {
 	/** The option's heading, which names the example. */
@@ -178,48 +227,123 @@ export function FilterChoicesPage() {
 
 			<Question title="6. How are values combined?">
 				<Options>
-					<Option title="A. Any value in a field, all fields together" current>
+					<Option
+						title="A. Any value in a field, all fields together"
+						text="Open or In review, and Jane Doe. One rule to learn, and it matches how people ask. But you can't ask for Open and In review at once."
+						current
+					>
 						{() => null}
 					</Option>
-					<Option title="B. People choose AND or OR">{() => null}</Option>
-				</Options>
-			</Question>
-
-			<Question title="7. How do people choose dates?">
-				<Options>
-					<Option title="A. Presets and a custom range" current>
-						{() => null}
-					</Option>
-					<Option title="B. A custom range only">{() => null}</Option>
-				</Options>
-			</Question>
-
-			<Question title="8. How do people filter by high priority?">
-				<Options>
-					<Option title="A. Any, Yes or No" current>
-						{() => null}
-					</Option>
-					<Option title="B. A High priority only checkbox">{() => null}</Option>
-				</Options>
-			</Question>
-
-			<Question title="9. What happens when nothing matches?">
-				<Options>
-					<Option title="A. Keep the headers and offer Clear filters" current>
-						{() => null}
-					</Option>
-					<Option title="B. Replace the table with an empty state">
+					<Option
+						title="B. People choose AND or OR"
+						text="Any combination can be asked for. But every filter needs a rule to read, and wrong rules give wrong results without a sign. Not built here."
+					>
 						{() => null}
 					</Option>
 				</Options>
 			</Question>
 
-			<Question title="10. What happens when a filtered column is hidden?">
+			<Question
+				title="7. How do people choose dates?"
+				text="Open Filter, then show the issues opened in the last 30 days."
+			>
 				<Options>
-					<Option title="A. Keep the filter and its chip" current>
-						{() => null}
+					<Option
+						title="A. Presets and a custom range"
+						text="Common ranges take one press. But there are more choices to read."
+						current
+					>
+						{(id) => <Example labelledBy={id} hiddenColumns={dateColumns} />}
 					</Option>
-					<Option title="B. Remove the filter">{() => null}</Option>
+					<Option
+						title="B. A custom range only"
+						text="One way to learn. But every range means two dates to type or pick."
+					>
+						{(id) => (
+							<Example
+								labelledBy={id}
+								variants={{ date: "range" }}
+								hiddenColumns={dateColumns}
+							/>
+						)}
+					</Option>
+				</Options>
+			</Question>
+
+			<Question
+				title="8. How do people filter by high priority?"
+				text="Open Filter, then show only the high priority issues."
+			>
+				<Options>
+					<Option
+						title="A. Any, Yes or No"
+						text="Can ask for issues that are not high priority too. But three choices for a yes or no."
+						current
+					>
+						{(id) => (
+							<Example labelledBy={id} hiddenColumns={priorityColumns} />
+						)}
+					</Option>
+					<Option
+						title="B. A High priority only checkbox"
+						text="One tick. But it can't ask for the rest, and it can't be told apart from not filtering."
+					>
+						{(id) => (
+							<Example
+								labelledBy={id}
+								variants={{ priority: "checkbox" }}
+								hiddenColumns={priorityColumns}
+							/>
+						)}
+					</Option>
+				</Options>
+			</Question>
+
+			<Question
+				title="9. What happens when nothing matches?"
+				text="Both start with filters that match nothing."
+			>
+				<Options>
+					<Option
+						title="A. Keep the headers and offer Clear filters"
+						text="The headers are still a way back, and the filters stay editable. But an empty table is a lot of space for nothing."
+						current
+					>
+						{(id) => <Example labelledBy={id} conditions={nothingMatches} />}
+					</Option>
+					<Option
+						title="B. Replace the table with an empty state"
+						text="A clear message. But the headers go, so the way back is the bar or the chips."
+					>
+						{(id) => (
+							<Example
+								labelledBy={id}
+								conditions={nothingMatches}
+								variants={{ emptyReplacesTable: true }}
+							/>
+						)}
+					</Option>
+				</Options>
+			</Question>
+
+			<Question
+				title="10. What happens when a filtered column is hidden?"
+				text="Both start filtered by Jane Doe. Hide the Assigned to column."
+			>
+				<Options>
+					<Option
+						title="A. Keep the filter and its chip"
+						text="The rows you see still have a reason. But a filter you can't see in the table is easy to forget."
+						current
+					>
+						{(id) => <HiddenColumnExample labelledBy={id} keepFilter />}
+					</Option>
+					<Option
+						title="B. Remove the filter"
+						text="Hiding a column never leaves a filter behind. But the rows change under you."
+					>
+						{(id) => <HiddenColumnExample labelledBy={id} />}
+					</Option>
 				</Options>
 			</Question>
 		</>

@@ -288,12 +288,15 @@ test.describe("7. How people choose dates", () => {
 		await first.getByRole("button", { name: "Filter", exact: true }).click();
 		await dialog(page).getByRole("radio", { name: "Last 30 days" }).click();
 		await page.keyboard.press("Escape");
+		await expect(dialog(page)).toHaveCount(0);
 		const days = await first.getByRole("status").first().textContent();
 		expect(days).not.toBe("30 of 30 issues");
 
 		const second = example(page, b);
 		await second.getByRole("button", { name: "Filter", exact: true }).click();
-		await expect(dialog(page).getByRole("radio")).toHaveCount(0);
+		await expect(
+			dialog(page).getByRole("radio", { name: "Last 30 days" }),
+		).toHaveCount(0);
 		await dialog(page).getByLabel("From").fill("2026-11-17");
 		await dialog(page).getByLabel("To").fill("2026-12-17");
 		await page.keyboard.press("Escape");
@@ -310,12 +313,15 @@ test.describe("8. How people filter by high priority", () => {
 		await first.getByRole("button", { name: "Filter", exact: true }).click();
 		await dialog(page).getByRole("radio", { name: "Yes" }).click();
 		await page.keyboard.press("Escape");
+		await expect(dialog(page)).toHaveCount(0);
 		const yes = await first.getByRole("status").first().textContent();
 		expect(yes).not.toBe("30 of 30 issues");
 
 		const second = example(page, b);
 		await second.getByRole("button", { name: "Filter", exact: true }).click();
-		await expect(dialog(page).getByRole("radio")).toHaveCount(0);
+		await expect(dialog(page).getByRole("radio", { name: "Yes" })).toHaveCount(
+			0,
+		);
 		await dialog(page)
 			.getByRole("checkbox", { name: "High priority only" })
 			.check();
