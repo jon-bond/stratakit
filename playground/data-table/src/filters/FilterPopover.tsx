@@ -9,6 +9,7 @@ import FormControlLabel from "@mui/material/FormControlLabel";
 import FormGroup from "@mui/material/FormGroup";
 import FormLabel from "@mui/material/FormLabel";
 import Popover from "@mui/material/Popover";
+import { PopoverCloseContext } from "./ApplyScope.tsx";
 
 import type * as React from "react";
 import type { CollectionFilters, FilterField } from "./useCollectionFilters.ts";
@@ -58,7 +59,9 @@ export function FilterPopover(props: FilterPopoverProps) {
 				transition: { onExited: onClosed },
 			}}
 		>
-			<div className={styles.popover}>{children}</div>
+			<PopoverCloseContext.Provider value={onClose}>
+				<div className={styles.popover}>{children}</div>
+			</PopoverCloseContext.Provider>
 			{/* The page behind is hidden from screen readers while this is open, and
 			    so is the visible count. */}
 			<p role="status" className={appStyles.visuallyHidden}>

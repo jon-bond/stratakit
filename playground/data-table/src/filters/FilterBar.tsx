@@ -122,10 +122,12 @@ interface FilterButtonProps<T> {
 	countText: string;
 	/** Draws one field's control. Without it, a field is a checklist. */
 	renderField?: (field: FilterField<T>) => React.ReactNode;
+	/** Draws every field's controls at once, in place of `renderField`. */
+	renderFields?: (fields: FilterField<T>[]) => React.ReactNode;
 }
 
 export function FilterButton<T>(props: FilterButtonProps<T>) {
-	const { ref, noun, filters, countText, renderField } = props;
+	const { ref, noun, filters, countText, renderField, renderFields } = props;
 	const [anchorEl, setAnchorEl] = React.useState<Element | null>(null);
 	const headingId = React.useId();
 	// Fields, not ticks, so the number matches the chips.
@@ -162,13 +164,15 @@ export function FilterButton<T>(props: FilterButtonProps<T>) {
 						Any value within a field, all fields together.
 					</Typography>
 				</div>
-				{filters.fields.map((field) => (
-					<React.Fragment key={field.id}>
-						{renderField?.(field) ?? (
-							<FieldChecklist field={field} filters={filters} />
-						)}
-					</React.Fragment>
-				))}
+				{renderFields
+					? renderFields(filters.fields)
+					: filters.fields.map((field) => (
+							<React.Fragment key={field.id}>
+								{renderField?.(field) ?? (
+									<FieldChecklist field={field} filters={filters} />
+								)}
+							</React.Fragment>
+						))}
 				{count > 0 && (
 					<Button
 						variant="text"
@@ -193,10 +197,18 @@ interface FilterChipsProps<T> {
 	filterButtonRef: React.RefObject<HTMLButtonElement | null>;
 	/** Draws one field's control. Without it, a field is a checklist. */
 	renderField?: (field: FilterField<T>) => React.ReactNode;
+	/** One chip for each chosen value, not one for each field. */
+	chipPerValue?: boolean;
 }
 
 export function FilterChips<T>(props: FilterChipsProps<T>) {
-	const { filters, countText, filterButtonRef, renderField } = props;
+	const {
+		filters,
+		countText,
+		filterButtonRef,
+		renderField,
+		chipPerValue = false,
+	} = props;
 	const listRef = React.useRef<HTMLUListElement>(null);
 
 	const [editing, setEditing] = React.useState<{
@@ -212,9 +224,29 @@ export function FilterChips<T>(props: FilterChipsProps<T>) {
 	);
 	if (!shown.length) return null;
 
-	const remove = (field: FilterField<T>) => {
-		const index = shown.indexOf(field);
-		flushSync(() => filters.setValues(field.id, []));
+	// A chip for each field, or for each value of each field.
+	const items = shown.flatMap((field) => {
+		const chosen = filters.conditions[field.id] ?? [];
+		if (!chipPerValue) return [{ field, values: chosen }];
+		const ordered = field.values.length
+			? field.values.filter((value) => chosen.includes(value))
+			: chosen;
+		return ordered.map((value) => ({ field, values: [value] }));
+	});
+
+	const remove = (opts: { field: FilterField<T>; values: string[] }) => {
+		const { field, values } = opts;
+		const index = items.findIndex(
+			(item) => item.field === field && item.values[0] === values[0],
+		);
+		flushSync(() =>
+			filters.setValues(
+				field.id,
+				(filters.conditions[field.id] ?? []).filter(
+					(value) => !values.includes(value),
+				),
+			),
+		);
 		const labels = listRef.current?.querySelectorAll<HTMLElement>(
 			"li button:first-of-type",
 		);
@@ -231,17 +263,24 @@ export function FilterChips<T>(props: FilterChipsProps<T>) {
 				aria-label="Filters that are on"
 				className={styles.chipList}
 			>
-				{shown.map((field) => (
-					<li key={field.id}>
+				{items.map((item) => (
+					<li key={`${item.field.id}/${chipPerValue ? item.values[0] : ""}`}>
 						<Chip
 							variant="outlined"
-							label={`${field.label}: ${describeValues(field, filters.conditions[field.id] ?? [])}`}
+							label={`${item.field.label}: ${describeValues(item.field, item.values)}`}
 							deleteLabel="Remove"
 							onClick={(event) => {
-								setEditing({ field, anchorEl: event.currentTarget });
+								setEditing({
+									field: item.field,
+									// A chip for one value goes when its value is unticked, and
+									// the list can't hang from a chip that is gone.
+									anchorEl: chipPerValue
+										? (listRef.current ?? event.currentTarget)
+										: event.currentTarget,
+								});
 								setOpen(true);
 							}}
-							onDelete={() => remove(field)}
+							onDelete={() => remove(item)}
 						/>
 					</li>
 				))}

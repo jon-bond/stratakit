@@ -76,6 +76,15 @@ async function pickAccount(page: Page, text: string) {
 	await page.keyboard.press("Enter");
 }
 
+/** Escape closes an open account list first, and the popover only after. */
+async function closeList(page: Page) {
+	const expanded = dialog(page).locator("[aria-expanded=true][role=combobox]");
+	if (await expanded.count()) {
+		await page.keyboard.press("Escape");
+		await expect(expanded).toHaveCount(0);
+	}
+}
+
 test.describe("2. How people choose a status", () => {
 	test("A: ticking Open in a visible list", async ({ page }) => {
 		const ex = example(page, /^A\. A visible checklist/);
@@ -144,6 +153,116 @@ test.describe("3. How people find an assignee", () => {
 		await page.keyboard.press("Escape");
 		await count(ex, "4 of 30 issues");
 		expect(await rowIds(ex)).toEqual(janeOpen);
+	});
+});
+
+test.describe("4. When changes take effect", () => {
+	test("A: the table changes as you tick", async ({ page }) => {
+		const ex = example(page, /^A\. Immediately/);
+		await ex.getByRole("button", { name: "Filter", exact: true }).click();
+		await dialog(page).getByRole("checkbox", { name: "Open" }).click();
+		await expect(dialog(page).getByText("17 of 30 issues")).toBeVisible();
+		await pickAccount(page, "jane.doe");
+		await page.keyboard.press("Escape");
+		await page.keyboard.press("Escape");
+		await count(ex, "4 of 30 issues");
+		expect(await rowIds(ex)).toEqual(janeOpen);
+	});
+
+	test("B: nothing changes until Apply, and Escape drops the changes", async ({
+		page,
+	}) => {
+		const ex = example(page, /^B\. On Apply/);
+		await ex.getByRole("button", { name: "Filter", exact: true }).focus();
+		await page.keyboard.press("Enter");
+		await dialog(page).getByRole("checkbox", { name: "Open" }).focus();
+		await page.keyboard.press("Space");
+		await pickAccount(page, "jane.doe");
+		await expect(
+			dialog(page).getByRole("checkbox", { name: "Open" }),
+		).toBeChecked();
+		await closeList(page);
+		await expect(dialog(page)).toBeVisible();
+		await count(ex, "30 of 30 issues");
+		await page.keyboard.press("Escape");
+		await expect(dialog(page)).toHaveCount(0);
+		await count(ex, "30 of 30 issues");
+		await expect(
+			ex.getByRole("list", { name: "Filters that are on" }),
+		).toHaveCount(0);
+
+		await ex.getByRole("button", { name: "Filter", exact: true }).click();
+		await dialog(page).getByRole("checkbox", { name: "Open" }).focus();
+		await page.keyboard.press("Space");
+		await pickAccount(page, "jane.doe");
+		await closeList(page);
+		await dialog(page).getByRole("button", { name: "Apply" }).focus();
+		await page.keyboard.press("Enter");
+		await expect(dialog(page)).toHaveCount(0);
+		await count(ex, "4 of 30 issues");
+		expect(await rowIds(ex)).toEqual(janeOpen);
+	});
+});
+
+test.describe("5. How the filters that are on are shown", () => {
+	const chips = (ex: Locator) =>
+		ex.getByRole("list", { name: "Filters that are on" });
+
+	test("both start with Open, In review and Jane Doe", async ({ page }) => {
+		const a = example(page, /^A\. One editable chip for each field/);
+		const b = example(page, /^B\. One chip for each chosen value/);
+		await expect(chips(a).getByRole("listitem")).toHaveText([
+			/^Status: Open or In review/,
+			/^Assigned to: Jane Doe \(jane\.doe\)/,
+		]);
+		await expect(chips(b).getByRole("listitem")).toHaveText([
+			/^Status: Open/,
+			/^Status: In review/,
+			/^Assigned to: Jane Doe \(jane\.doe\)/,
+		]);
+		await count(a, "5 of 30 issues");
+		await count(b, "5 of 30 issues");
+	});
+
+	test("A: edit the status chip to drop In review", async ({ page }) => {
+		const ex = example(page, /^A\. One editable chip for each field/);
+		await ex
+			.getByRole("button", { name: "Status: Open or In review", exact: true })
+			.click();
+		await dialog(page).getByRole("checkbox", { name: "In review" }).click();
+		await page.keyboard.press("Escape");
+		await count(ex, "4 of 30 issues");
+		expect(await rowIds(ex)).toEqual(janeOpen);
+	});
+
+	test("B: remove the In review chip, by keyboard", async ({ page }) => {
+		const ex = example(page, /^B\. One chip for each chosen value/);
+		await ex
+			.getByRole("button", { name: "Remove Status: In review", exact: true })
+			.focus();
+		await page.keyboard.press("Enter");
+		await count(ex, "4 of 30 issues");
+		expect(await rowIds(ex)).toEqual(janeOpen);
+		await expect(chips(ex).getByRole("listitem")).toHaveText([
+			/^Status: Open/,
+			/^Assigned to: Jane Doe \(jane\.doe\)/,
+		]);
+	});
+
+	test("B: a chip opens its field, and clearing removes every chip", async ({
+		page,
+	}) => {
+		const ex = example(page, /^B\. One chip for each chosen value/);
+		await ex.getByRole("button", { name: "Status: Open", exact: true }).click();
+		await dialog(page).getByRole("checkbox", { name: "Open" }).click();
+		await page.keyboard.press("Escape");
+		await expect(chips(ex).getByRole("listitem")).toHaveText([
+			/^Status: In review/,
+			/^Assigned to: Jane Doe \(jane\.doe\)/,
+		]);
+		await ex.getByRole("button", { name: "Clear filters" }).click();
+		await count(ex, "30 of 30 issues");
+		await expect(chips(ex)).toHaveCount(0);
 	});
 });
 

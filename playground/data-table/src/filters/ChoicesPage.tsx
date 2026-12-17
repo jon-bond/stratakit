@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 import { Option, Options, PageHeader, Question } from "../pages.tsx";
 import { IssueResults, useIssueFilters } from "./IssueResults.tsx";
+import { accounts } from "./issues.ts";
 
 import type { IssueColumnId } from "./IssueTable.tsx";
 import type { IssueVariants } from "./issueVariants.ts";
@@ -14,6 +15,11 @@ const taskColumns: IssueColumnId[] = [
 	"usersAffected",
 	"highPriority",
 ];
+
+const statusAndJane: Conditions = {
+	status: ["Open", "In review"],
+	assignee: [accounts[0].id],
+};
 
 interface ExampleProps {
 	/** The option's heading, which names the example. */
@@ -122,22 +128,50 @@ export function FilterChoicesPage() {
 				</Options>
 			</Question>
 
-			<Question title="4. When do changes take effect?">
+			<Question
+				title="4. When do changes take effect?"
+				text="Open Filter, then find the open issues assigned to Jane Doe."
+			>
 				<Options>
-					<Option title="A. Immediately" current>
-						{() => null}
+					<Option
+						title="A. Immediately"
+						text="The count and table follow every tick, so you see what each one does. But the table moves while you are still choosing."
+						current
+					>
+						{(id) => <Example labelledBy={id} />}
 					</Option>
-					<Option title="B. On Apply">{() => null}</Option>
+					<Option
+						title="B. On Apply"
+						text="The table holds still until you are ready. But an extra step, and closing without Apply drops what you chose."
+					>
+						{(id) => <Example labelledBy={id} variants={{ apply: true }} />}
+					</Option>
 				</Options>
 			</Question>
 
-			<Question title="5. How are the filters that are on shown?">
+			<Question
+				title="5. How are the filters that are on shown?"
+				text="Both start with Open, In review and Jane Doe. Drop In review."
+			>
 				<Options>
-					<Option title="A. One editable chip for each field" current>
-						{() => null}
+					<Option
+						title="A. One editable chip for each field"
+						text="Few chips, and a press edits the whole field. But dropping one value takes two steps."
+						current
+					>
+						{(id) => <Example labelledBy={id} conditions={statusAndJane} />}
 					</Option>
-					<Option title="B. One chip for each chosen value">
-						{() => null}
+					<Option
+						title="B. One chip for each chosen value"
+						text="Each value goes in one press. But a long selection fills the row with chips."
+					>
+						{(id) => (
+							<Example
+								labelledBy={id}
+								conditions={statusAndJane}
+								variants={{ chipPerValue: true }}
+							/>
+						)}
 					</Option>
 				</Options>
 			</Question>

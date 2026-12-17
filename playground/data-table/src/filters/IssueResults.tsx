@@ -5,6 +5,7 @@
 import * as React from "react";
 import Button from "@mui/material/Button";
 import Typography from "@mui/material/Typography";
+import { ApplyScope } from "./ApplyScope.tsx";
 import { FilterButton, FilterChips, SearchField } from "./FilterBar.tsx";
 import { IssueFieldControl } from "./IssueFieldControls.tsx";
 import { IssueTable } from "./IssueTable.tsx";
@@ -70,9 +71,36 @@ export function IssueResults(props: IssueResultsProps) {
 
 	const { matches, total } = filters;
 	const countText = `${matches.length} of ${total} issues`;
-	const renderField = (field: (typeof filters.fields)[number]) => (
-		<IssueFieldControl field={field} filters={filters} variants={variants} />
+	type Field = (typeof filters.fields)[number];
+	const control = (opts: { field: Field; scope: CollectionFilters<Issue> }) => (
+		<IssueFieldControl
+			field={opts.field}
+			filters={opts.scope}
+			variants={variants}
+		/>
 	);
+	// With Apply, the controls change a draft that each popover owns.
+	const renderField = (field: Field) =>
+		variants.apply ? (
+			<ApplyScope filters={filters} fieldIds={[field.id]}>
+				{(draft) => control({ field, scope: draft })}
+			</ApplyScope>
+		) : (
+			control({ field, scope: filters })
+		);
+	const renderFields = variants.apply
+		? (fields: Field[]) => (
+				<ApplyScope filters={filters} fieldIds={fields.map(({ id }) => id)}>
+					{(draft) =>
+						fields.map((field) => (
+							<React.Fragment key={field.id}>
+								{control({ field, scope: draft })}
+							</React.Fragment>
+						))
+					}
+				</ApplyScope>
+			)
+		: undefined;
 
 	return (
 		<div className={styles.results}>
@@ -105,6 +133,7 @@ export function IssueResults(props: IssueResultsProps) {
 						filters={filters}
 						countText={countText}
 						renderField={renderField}
+						renderFields={renderFields}
 					/>
 				</div>
 			</div>
@@ -114,17 +143,20 @@ export function IssueResults(props: IssueResultsProps) {
 				countText={countText}
 				filterButtonRef={filterButtonRef}
 				renderField={renderField}
+				chipPerValue={variants.chipPerValue}
 			/>
 
 			{/* Stays when nothing matches: the headers are a way back. */}
-			<IssueTable
-				filters={filters}
-				labelledBy={titleId}
-				countText={countText}
-				hiddenColumns={hiddenColumns}
-				columnFilters={variants.columnFilters}
-				renderField={renderField}
-			/>
+			{!(variants.emptyReplacesTable && matches.length === 0) && (
+				<IssueTable
+					filters={filters}
+					labelledBy={titleId}
+					countText={countText}
+					hiddenColumns={hiddenColumns}
+					columnFilters={variants.columnFilters}
+					renderField={renderField}
+				/>
+			)}
 
 			{matches.length === 0 && (
 				<NoMatches filters={filters} filterButtonRef={filterButtonRef} />
