@@ -192,7 +192,8 @@ jobs:
 
   deploy-gh-pages:
     name: Deploy test app
-    if: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
+    # Upstream only. The fork's site comes from playground-pages.yaml, and it has no gh-pages branch.
+    if: ${{ github.repository == 'iTwin/stratakit' && (github.event_name == 'pull_request' || github.event_name == 'push') }}
     uses: "./.github/workflows/deploy-gh-pages.yaml"
     with:
       base: ${{ github.event.number || github.ref_name != 'main' && github.ref_name || '' }}
