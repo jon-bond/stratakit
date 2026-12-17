@@ -17,7 +17,7 @@ import { svgFilter } from "@stratakit/icons/filter";
 import { svgSearch } from "@stratakit/icons/search";
 import { Icon } from "@stratakit/mui";
 import { FieldChecklist, FilterPopover } from "./FilterPopover.tsx";
-import { describeValues } from "./useCollectionFilters.ts";
+import { describeValues, getChosen } from "./useCollectionFilters.ts";
 import { findShortcut, useFindShortcut } from "./useFindShortcut.ts";
 
 import type { CollectionFilters, FilterField } from "./useCollectionFilters.ts";
@@ -98,7 +98,7 @@ interface QuickFilterProps<T> {
  */
 export function QuickFilter<T>(props: QuickFilterProps<T>) {
 	const { label, filters, fieldId, value } = props;
-	const chosen = filters.conditions[fieldId] ?? [];
+	const chosen = getChosen(filters.conditions, fieldId);
 	const checked = chosen.length === 1 && chosen[0] === value;
 	return (
 		<FormControlLabel
@@ -226,7 +226,7 @@ export function FilterChips<T>(props: FilterChipsProps<T>) {
 
 	// A chip for each field, or for each value of each field.
 	const items = shown.flatMap((field) => {
-		const chosen = filters.conditions[field.id] ?? [];
+		const chosen = getChosen(filters.conditions, field.id);
 		if (!chipPerValue) return [{ field, values: chosen }];
 		const ordered = field.values.length
 			? field.values.filter((value) => chosen.includes(value))
@@ -242,7 +242,7 @@ export function FilterChips<T>(props: FilterChipsProps<T>) {
 		flushSync(() =>
 			filters.setValues(
 				field.id,
-				(filters.conditions[field.id] ?? []).filter(
+				getChosen(filters.conditions, field.id).filter(
 					(value) => !values.includes(value),
 				),
 			),

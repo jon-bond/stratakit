@@ -16,6 +16,7 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import {
 	AssigneeList,
+	DateRangeFields,
 	DateRangeOnly,
 	PriorityCheckbox,
 	StatusDropdown,
@@ -29,7 +30,9 @@ import {
 	getDateRange,
 	rangeCondition,
 } from "./issues.ts";
+import { getChosen } from "./useCollectionFilters.ts";
 
+import type { DateRange } from "./ChoiceControls.tsx";
 import type { Account, Issue } from "./issues.ts";
 import type { IssueVariants } from "./issueVariants.ts";
 import type { CollectionFilters, FilterField } from "./useCollectionFilters.ts";
@@ -85,7 +88,7 @@ function AssigneeFilter(props: IssueFieldControlProps) {
 	const [wantsOpen, setWantsOpen] = React.useState(false);
 	const hintId = React.useId();
 
-	const chosen = (filters.conditions[field.id] ?? [])
+	const chosen = getChosen(filters.conditions, field.id)
 		.map(getAccount)
 		.filter((account) => account !== undefined);
 	const options = React.useMemo(() => findAccounts(input), [input]);
@@ -204,17 +207,15 @@ const customValue = "custom";
 /** Presets, or a custom range typed or picked in native date inputs. */
 function DateFilter(props: IssueFieldControlProps) {
 	const { field, filters } = props;
-	const [condition] = filters.conditions[field.id] ?? [];
+	const [condition] = getChosen(filters.conditions, field.id);
 	const isPreset = datePresets.some((preset) => preset.id === condition);
 	const [custom, setCustom] = React.useState(Boolean(condition) && !isPreset);
-	const { from, to } = condition
-		? getDateRange(condition)
-		: { from: "", to: "" };
+	const range = condition ? getDateRange(condition) : { from: "", to: "" };
 
-	const setRange = (range: { from: string; to: string }) =>
+	const setRange = (next: DateRange) =>
 		filters.setValues(
 			field.id,
-			range.from || range.to ? [rangeCondition(range)] : [],
+			next.from || next.to ? [rangeCondition(next)] : [],
 		);
 
 	const value = custom ? customValue : isPreset ? condition : anyValue;
@@ -254,26 +255,7 @@ function DateFilter(props: IssueFieldControlProps) {
 			</RadioGroup>
 			{custom && (
 				<div className={styles.dateRange}>
-					<TextField
-						label="From"
-						type="date"
-						value={from}
-						onChange={(event) => setRange({ from: event.target.value, to })}
-						slotProps={{
-							inputLabel: { shrink: true },
-							htmlInput: { max: to || undefined },
-						}}
-					/>
-					<TextField
-						label="To"
-						type="date"
-						value={to}
-						onChange={(event) => setRange({ from, to: event.target.value })}
-						slotProps={{
-							inputLabel: { shrink: true },
-							htmlInput: { min: from || undefined },
-						}}
-					/>
+					<DateRangeFields range={range} onChange={setRange} />
 				</div>
 			)}
 		</FormControl>
@@ -283,7 +265,7 @@ function DateFilter(props: IssueFieldControlProps) {
 /** Any is no condition, so it has no chip. */
 function TriStateFilter(props: IssueFieldControlProps) {
 	const { field, filters } = props;
-	const [chosen] = filters.conditions[field.id] ?? [];
+	const [chosen] = getChosen(filters.conditions, field.id);
 	return (
 		<FormControl render={<fieldset />}>
 			<FormLabel render={<legend />}>{field.label}</FormLabel>

@@ -70,7 +70,7 @@ export function FilterBarPage() {
 				Find the open issues assigned to Jane Doe, from the bar, a column header
 				or a chip. All three change the same filters. Fictional data.
 			</PageHeader>
-			<Prototype />
+			<IssueBarPrototype />
 			<NotesGrid
 				shownTitle="Things to try"
 				shown={barNotes.shown}
@@ -81,7 +81,7 @@ export function FilterBarPage() {
 }
 
 /** The issues inside an app, with a control for what the app can't show by itself. */
-function Prototype() {
+function IssueBarPrototype() {
 	const filters = useIssueFilters();
 	const [hideAssignee, setHideAssignee] = React.useState(false);
 	const demoId = React.useId();

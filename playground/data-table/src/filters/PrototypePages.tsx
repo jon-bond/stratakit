@@ -36,7 +36,7 @@ export function LayoutsPage() {
 				issues stay, because the filters belong to the issues and not to the
 				table.
 			</PageHeader>
-			<Prototype />
+			<ClashBarPrototype />
 
 			<Question
 				title="Icons or words on the layout switch?"
@@ -155,7 +155,7 @@ export function useClashFilters(conditions?: Conditions) {
 }
 
 /** The issues inside an app, with a control for what the app can't show by itself. */
-function Prototype() {
+function ClashBarPrototype() {
 	const filters = useIssueFilters();
 	const [layout, setLayout] =
 		React.useState<IssueResultsProps["layout"]>("cards");

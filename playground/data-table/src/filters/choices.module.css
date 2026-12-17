@@ -13,7 +13,7 @@
 	padding-inline: var(--stratakit-space-200);
 }
 
-.accountList > label {
+.accountList > :where(label) {
 	margin: 0;
 }
 

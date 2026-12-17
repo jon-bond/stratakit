@@ -18,6 +18,7 @@ import {
 	getDateRange,
 	rangeCondition,
 } from "./issues.ts";
+import { getChosen } from "./useCollectionFilters.ts";
 
 import type { Issue } from "./issues.ts";
 import type { CollectionFilters, FilterField } from "./useCollectionFilters.ts";
@@ -33,7 +34,7 @@ interface ChoiceControlProps {
 /** Status in a menu, which hides the values until it opens. */
 export function StatusDropdown(props: ChoiceControlProps) {
 	const { field, filters } = props;
-	const chosen = filters.conditions[field.id] ?? [];
+	const chosen = getChosen(filters.conditions, field.id);
 	return (
 		<TextField
 			select
@@ -70,7 +71,7 @@ export function StatusDropdown(props: ChoiceControlProps) {
 export function AssigneeList(props: ChoiceControlProps) {
 	const { field, filters } = props;
 	const [search, setSearch] = React.useState("");
-	const chosen = filters.conditions[field.id] ?? [];
+	const chosen = getChosen(filters.conditions, field.id);
 	const text = search.trim().toLowerCase();
 	const shown = React.useMemo(
 		() =>
@@ -122,7 +123,8 @@ export function AssigneeList(props: ChoiceControlProps) {
 /** High priority is one checkbox. Unticked is Any, so No can't be asked for. */
 export function PriorityCheckbox(props: ChoiceControlProps) {
 	const { field, filters } = props;
-	const checked = (filters.conditions[field.id] ?? [])[0] === "Yes";
+	const [chosen] = getChosen(filters.conditions, field.id);
+	const checked = chosen === "Yes";
 	return (
 		<FormControlLabel
 			label="High priority only"
@@ -136,26 +138,28 @@ export function PriorityCheckbox(props: ChoiceControlProps) {
 	);
 }
 
-/** Two date boxes, with no presets. */
-export function DateRangeOnly(props: ChoiceControlProps) {
-	const { field, filters } = props;
-	const [condition] = filters.conditions[field.id] ?? [];
-	const { from, to } = condition
-		? getDateRange(condition)
-		: { from: "", to: "" };
-	const setRange = (range: { from: string; to: string }) =>
-		filters.setValues(
-			field.id,
-			range.from || range.to ? [rangeCondition(range)] : [],
-		);
+/** Both ends are ISO dates, or empty for no limit. */
+export interface DateRange {
+	from: string;
+	to: string;
+}
+
+interface DateRangeFieldsProps {
+	range: DateRange;
+	onChange: (range: DateRange) => void;
+}
+
+/** The From and To date boxes. Each limits the other. */
+export function DateRangeFields(props: DateRangeFieldsProps) {
+	const { range, onChange } = props;
+	const { from, to } = range;
 	return (
-		<FormControl render={<fieldset />}>
-			<FormLabel render={<legend />}>{field.label}</FormLabel>
+		<>
 			<TextField
 				label="From"
 				type="date"
 				value={from}
-				onChange={(event) => setRange({ from: event.target.value, to })}
+				onChange={(event) => onChange({ from: event.target.value, to })}
 				slotProps={{
 					inputLabel: { shrink: true },
 					htmlInput: { max: to || undefined },
@@ -165,11 +169,32 @@ export function DateRangeOnly(props: ChoiceControlProps) {
 				label="To"
 				type="date"
 				value={to}
-				onChange={(event) => setRange({ from, to: event.target.value })}
+				onChange={(event) => onChange({ from, to: event.target.value })}
 				slotProps={{
 					inputLabel: { shrink: true },
 					htmlInput: { min: from || undefined },
 				}}
+			/>
+		</>
+	);
+}
+
+/** Two date boxes, with no presets. */
+export function DateRangeOnly(props: ChoiceControlProps) {
+	const { field, filters } = props;
+	const [condition] = getChosen(filters.conditions, field.id);
+	const range = condition ? getDateRange(condition) : { from: "", to: "" };
+	return (
+		<FormControl render={<fieldset />}>
+			<FormLabel render={<legend />}>{field.label}</FormLabel>
+			<DateRangeFields
+				range={range}
+				onChange={(next) =>
+					filters.setValues(
+						field.id,
+						next.from || next.to ? [rangeCondition(next)] : [],
+					)
+				}
 			/>
 		</FormControl>
 	);
