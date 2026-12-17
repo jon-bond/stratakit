@@ -21,7 +21,7 @@ import { describeAccount, formatDate, getAccount } from "./issues.ts";
 import { FieldHeader } from "./layouts.tsx";
 
 import type { Issue } from "./issues.ts";
-import type { CollectionFilters } from "./useCollectionFilters.ts";
+import type { CollectionFilters, FilterField } from "./useCollectionFilters.ts";
 
 import appStyles from "../App.module.css";
 import styles from "./filters.module.css";
@@ -77,10 +77,21 @@ interface IssueTableProps {
 	countText: string;
 	/** Hiding a column doesn't remove its filter. */
 	hiddenColumns?: IssueColumnId[];
+	/** Whether headers have filter buttons. Default true. */
+	columnFilters?: boolean;
+	/** Draws a field's control in its header's filter. */
+	renderField?: (field: FilterField<Issue>) => React.ReactNode;
 }
 
 export function IssueTable(props: IssueTableProps) {
-	const { filters, labelledBy, countText, hiddenColumns = [] } = props;
+	const {
+		filters,
+		labelledBy,
+		countText,
+		hiddenColumns = [],
+		columnFilters = true,
+		renderField = (f) => <IssueFieldControl field={f} filters={filters} />,
+	} = props;
 
 	const visibleColumns = React.useMemo(
 		() =>
@@ -112,14 +123,12 @@ export function IssueTable(props: IssueTableProps) {
 								);
 								return (
 									<TableCell key={header.id} className={appStyles.headerCell}>
-										{field ? (
+										{field && columnFilters ? (
 											<FieldHeader
 												field={field}
 												filters={filters}
 												countText={countText}
-												renderField={(f) => (
-													<IssueFieldControl field={f} filters={filters} />
-												)}
+												renderField={renderField}
 											/>
 										) : (
 											<FlexRender header={header} />

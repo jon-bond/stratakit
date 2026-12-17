@@ -1,0 +1,167 @@
+/*---------------------------------------------------------------------------------------------
+ * Copyright (c) Bentley Systems, Incorporated. All rights reserved.
+ * See LICENSE.md in the project root for license terms and full copyright notice.
+ *--------------------------------------------------------------------------------------------*/
+import { Option, Options, PageHeader, Question } from "../pages.tsx";
+import { IssueResults, useIssueFilters } from "./IssueResults.tsx";
+
+import type { IssueColumnId } from "./IssueTable.tsx";
+import type { IssueVariants } from "./issueVariants.ts";
+import type { Conditions } from "./useCollectionFilters.ts";
+
+const taskColumns: IssueColumnId[] = [
+	"opened",
+	"usersAffected",
+	"highPriority",
+];
+
+interface ExampleProps {
+	/** The option's heading, which names the example. */
+	labelledBy: string;
+	variants?: IssueVariants;
+	conditions?: Conditions;
+	hiddenColumns?: IssueColumnId[];
+}
+
+/** Two examples on a page differ only in `variants`. */
+function Example(props: ExampleProps) {
+	const {
+		labelledBy,
+		variants,
+		conditions,
+		hiddenColumns = taskColumns,
+	} = props;
+	const filters = useIssueFilters(conditions);
+	return (
+		<div role="group" aria-labelledby={labelledBy}>
+			<IssueResults
+				filters={filters}
+				variants={variants}
+				hiddenColumns={hiddenColumns}
+				headingLevel={4}
+			/>
+		</div>
+	);
+}
+
+export function FilterChoicesPage() {
+	return (
+		<>
+			<PageHeader title="Filter choices">
+				Ten choices, and none is made yet. A is the suggestion each time. The
+				Filter bar page uses every A. The first five are live: in each pair,
+				find the open issues assigned to Jane Doe. Fictional data.
+			</PageHeader>
+
+			<Question
+				title="1. Where can people start filtering?"
+				text="Find the open issues assigned to Jane Doe."
+			>
+				<Options>
+					<Option
+						title="A. Filter bar and column headers"
+						text="Filter where you are looking, in the column. But every header gets a button."
+						current
+					>
+						{(id) => <Example labelledBy={id} />}
+					</Option>
+					<Option
+						title="B. Filter bar only"
+						text="One place to learn, and cleaner headers. But you have to leave the column to filter it."
+					>
+						{(id) => (
+							<Example labelledBy={id} variants={{ columnFilters: false }} />
+						)}
+					</Option>
+				</Options>
+			</Question>
+
+			<Question title="2. How do people choose a status?">
+				<Options>
+					<Option title="A. A visible checklist" current>
+						{() => null}
+					</Option>
+					<Option title="B. A dropdown">{() => null}</Option>
+				</Options>
+			</Question>
+
+			<Question title="3. How do people find an assignee?">
+				<Options>
+					<Option title="A. Searchable autocomplete" current>
+						{() => null}
+					</Option>
+					<Option title="B. A scrollable checklist with search">
+						{() => null}
+					</Option>
+				</Options>
+			</Question>
+
+			<Question title="4. When do changes take effect?">
+				<Options>
+					<Option title="A. Immediately" current>
+						{() => null}
+					</Option>
+					<Option title="B. On Apply">{() => null}</Option>
+				</Options>
+			</Question>
+
+			<Question title="5. How are the filters that are on shown?">
+				<Options>
+					<Option title="A. One editable chip for each field" current>
+						{() => null}
+					</Option>
+					<Option title="B. One chip for each chosen value">
+						{() => null}
+					</Option>
+				</Options>
+			</Question>
+
+			<Question title="6. How are values combined?">
+				<Options>
+					<Option title="A. Any value in a field, all fields together" current>
+						{() => null}
+					</Option>
+					<Option title="B. People choose AND or OR">{() => null}</Option>
+				</Options>
+			</Question>
+
+			<Question title="7. How do people choose dates?">
+				<Options>
+					<Option title="A. Presets and a custom range" current>
+						{() => null}
+					</Option>
+					<Option title="B. A custom range only">{() => null}</Option>
+				</Options>
+			</Question>
+
+			<Question title="8. How do people filter by high priority?">
+				<Options>
+					<Option title="A. Any, Yes or No" current>
+						{() => null}
+					</Option>
+					<Option title="B. A High priority only checkbox">{() => null}</Option>
+				</Options>
+			</Question>
+
+			<Question title="9. What happens when nothing matches?">
+				<Options>
+					<Option title="A. Keep the headers and offer Clear filters" current>
+						{() => null}
+					</Option>
+					<Option title="B. Replace the table with an empty state">
+						{() => null}
+					</Option>
+				</Options>
+			</Question>
+
+			<Question title="10. What happens when a filtered column is hidden?">
+				<Options>
+					<Option title="A. Keep the filter and its chip" current>
+						{() => null}
+					</Option>
+					<Option title="B. Remove the filter">{() => null}</Option>
+				</Options>
+			</Question>
+		</>
+	);
+}

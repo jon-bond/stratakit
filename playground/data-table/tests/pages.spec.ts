@@ -33,6 +33,11 @@ const sections = [
 				heading: "Cards and list",
 			},
 			{
+				hash: "#/filters/choices",
+				link: "Choices",
+				heading: "Filter choices",
+			},
+			{
 				hash: "#/filters/ask",
 				link: "Ask for filters",
 				heading: "Ask for filters",

@@ -19,6 +19,7 @@ import { useCollectionFilters } from "./useCollectionFilters.ts";
 
 import type { IssueColumnId } from "./IssueTable.tsx";
 import type { Issue } from "./issues.ts";
+import type { IssueVariants } from "./issueVariants.ts";
 import type { CollectionFilters, Conditions } from "./useCollectionFilters.ts";
 
 import appStyles from "../App.module.css";
@@ -36,6 +37,8 @@ export function useIssueFilters(conditions?: Conditions) {
 	});
 }
 
+const noVariants: IssueVariants = {};
+
 export interface IssueResultsProps {
 	filters: CollectionFilters<Issue>;
 	/** Hidden columns keep their filters and chips. */
@@ -45,6 +48,8 @@ export interface IssueResultsProps {
 	headingLevel?: 2 | 4;
 	/** For moving focus here, after something else has changed the results. */
 	titleRef?: React.RefObject<HTMLHeadingElement | null>;
+	/** The B choices of the Choices page. Without it, every choice is A. */
+	variants?: IssueVariants;
 }
 
 /** The bar, the chips, the count and the results, for issues. */
@@ -55,6 +60,7 @@ export function IssueResults(props: IssueResultsProps) {
 		shortcut = false,
 		headingLevel = 2,
 		titleRef: titleRefProp,
+		variants = noVariants,
 	} = props;
 
 	const titleId = React.useId();
@@ -116,6 +122,7 @@ export function IssueResults(props: IssueResultsProps) {
 				labelledBy={titleId}
 				countText={countText}
 				hiddenColumns={hiddenColumns}
+				columnFilters={variants.columnFilters}
 			/>
 
 			{matches.length === 0 && (
