@@ -13,5 +13,13 @@
 	<body>
 		<div id="root"></div>
 		<script type="module" src="/src/main.tsx"></script>
+		<!-- Rebind feedback widget. It disables itself while either variable is unset. -->
+		<script
+			src="https://widget.rebindit.com/v1/rebind-widget.js"
+			data-share-token="%VITE_REBIND_SHARE_TOKEN%"
+			data-api-url="%VITE_REBIND_API_URL%"
+			data-browser-agent-tools="webmcp"
+			defer
+		></script>
 	</body>
 </html>

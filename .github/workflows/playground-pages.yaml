@@ -24,9 +24,17 @@ jobs:
     if: github.repository == 'jon-bond/stratakit' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
 
+    # For the Rebind values below, which are stored on this environment.
+    environment: github-pages
+
     defaults:
       run:
         working-directory: playground/data-table
+
+    # Rebind feedback widget, renamed to the prefix Vite exposes. Unset, the widget disables itself.
+    env:
+      VITE_REBIND_SHARE_TOKEN: ${{ secrets.PUBLIC_REBIND_SHARE_TOKEN }}
+      VITE_REBIND_API_URL: ${{ vars.PUBLIC_REBIND_API_URL }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -49,9 +57,12 @@ jobs:
 
       - name: Assemble site # (index at the root, each prototype in its own folder)
         working-directory: playground
+        # The index has no build step, so fill in its `%VITE_*%` placeholders here.
         run: |
           mkdir _site
-          cp index.html _site/
+          sed -e "s|%VITE_REBIND_SHARE_TOKEN%|${VITE_REBIND_SHARE_TOKEN}|g" \
+            -e "s|%VITE_REBIND_API_URL%|${VITE_REBIND_API_URL}|g" \
+            index.html > _site/index.html
           cp -R data-table/dist _site/data-table
 
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

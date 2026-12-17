@@ -16,5 +16,8 @@ export default defineConfig({
 		command: "node_modules/.bin/vite",
 		url: "http://localhost:5199",
 		reuseExistingServer: true,
+		// Keeps the Rebind widget out of tests: an empty token beats `.env.local`, and the widget disables itself.
+		// Only when Playwright starts the server: a running `pnpm dev` is reused with its own token.
+		env: { VITE_REBIND_SHARE_TOKEN: "" },
 	},
 });
