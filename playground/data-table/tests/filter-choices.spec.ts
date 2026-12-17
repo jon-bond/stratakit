@@ -266,6 +266,106 @@ test.describe("5. How the filters that are on are shown", () => {
 	});
 });
 
+test.describe("6. How values are combined", () => {
+	test("describes both options, with no example", async ({ page }) => {
+		await expect(
+			page.getByRole("heading", { name: /^A\. Any value in a field/ }),
+		).toBeVisible();
+		await expect(
+			page.getByRole("heading", { name: /^B\. People choose AND or OR/ }),
+		).toBeVisible();
+	});
+});
+
+test.describe("7. How people choose dates", () => {
+	const a = /^A\. Presets and a custom range/;
+	const b = /^B\. A custom range only/;
+
+	test("A: the last 30 days is a preset, B has two dates to type", async ({
+		page,
+	}) => {
+		const first = example(page, a);
+		await first.getByRole("button", { name: "Filter", exact: true }).click();
+		await dialog(page).getByRole("radio", { name: "Last 30 days" }).click();
+		await page.keyboard.press("Escape");
+		const days = await first.getByRole("status").first().textContent();
+		expect(days).not.toBe("30 of 30 issues");
+
+		const second = example(page, b);
+		await second.getByRole("button", { name: "Filter", exact: true }).click();
+		await expect(dialog(page).getByRole("radio")).toHaveCount(0);
+		await dialog(page).getByLabel("From").fill("2026-11-17");
+		await dialog(page).getByLabel("To").fill("2026-12-17");
+		await page.keyboard.press("Escape");
+		await count(second, days ?? "");
+	});
+});
+
+test.describe("8. How people filter by high priority", () => {
+	const a = /^A\. Any, Yes or No/;
+	const b = /^B\. A High priority only checkbox/;
+
+	test("both reach the same high priority issues", async ({ page }) => {
+		const first = example(page, a);
+		await first.getByRole("button", { name: "Filter", exact: true }).click();
+		await dialog(page).getByRole("radio", { name: "Yes" }).click();
+		await page.keyboard.press("Escape");
+		const yes = await first.getByRole("status").first().textContent();
+		expect(yes).not.toBe("30 of 30 issues");
+
+		const second = example(page, b);
+		await second.getByRole("button", { name: "Filter", exact: true }).click();
+		await expect(dialog(page).getByRole("radio")).toHaveCount(0);
+		await dialog(page)
+			.getByRole("checkbox", { name: "High priority only" })
+			.check();
+		await page.keyboard.press("Escape");
+		await count(second, yes ?? "");
+	});
+});
+
+test.describe("9. What happens when nothing matches", () => {
+	test("A keeps the headers, B replaces the table", async ({ page }) => {
+		const first = example(page, /^A\. Keep the headers/);
+		const second = example(page, /^B\. Replace the table/);
+		await count(first, "0 of 30 issues");
+		await count(second, "0 of 30 issues");
+		await expect(first.getByRole("columnheader")).toHaveCount(4);
+		await expect(second.getByRole("columnheader")).toHaveCount(0);
+		await expect(second.getByText(/^No issues match/)).toBeVisible();
+		await first.getByRole("button", { name: "Clear filters" }).first().click();
+		await second.getByRole("button", { name: "Clear filters" }).first().click();
+		await count(first, "30 of 30 issues");
+		await count(second, "30 of 30 issues");
+	});
+});
+
+test.describe("10. What happens when a filtered column is hidden", () => {
+	test("A keeps the filter, B removes it", async ({ page }) => {
+		const first = example(page, /^A\. Keep the filter and its chip/);
+		const second = example(page, /^B\. Remove the filter/);
+		await count(first, "8 of 30 issues");
+		await count(second, "8 of 30 issues");
+		await first
+			.getByRole("checkbox", { name: "Hide the Assigned to column" })
+			.check();
+		await second
+			.getByRole("checkbox", { name: "Hide the Assigned to column" })
+			.check();
+		await expect(
+			first.getByRole("columnheader", { name: /Assigned to/ }),
+		).toHaveCount(0);
+		await count(first, "8 of 30 issues");
+		await expect(
+			first.getByRole("button", { name: /^Assigned to: Jane Doe/ }),
+		).toBeVisible();
+		await count(second, "30 of 30 issues");
+		await expect(
+			second.getByRole("button", { name: /^Assigned to:/ }),
+		).toHaveCount(0);
+	});
+});
+
 test.describe("1. Where people start filtering", () => {
 	const a = /^A\. Filter bar and column headers/;
 	const b = /^B\. Filter bar only/;
