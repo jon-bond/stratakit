@@ -211,6 +211,14 @@
 	border-radius: var(--stratakit-radius-md);
 }
 
+/*
+ * Hidden text is positioned, and this is what it is positioned against. Without
+ * it, hidden text in a column that has scrolled out of view widens the page.
+ */
+.scroller {
+	position: relative;
+}
+
 /* Keeps the sort icon and number on the label's line. */
 .headerCell {
 	white-space: nowrap;

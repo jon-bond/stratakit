@@ -215,7 +215,7 @@ export function DataTable(props: DataTableProps) {
 					/>
 				)}
 			</div>
-			<TableContainer>
+			<TableContainer className={styles.scroller}>
 				<Table
 					aria-labelledby={
 						labelledBy ? `${labelledBy} ${captionId}` : captionId
