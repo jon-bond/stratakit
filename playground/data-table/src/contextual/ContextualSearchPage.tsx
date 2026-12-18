@@ -83,6 +83,7 @@ const notes = {
 	],
 };
 
+/** Hosts the contextual search experiment and its review scenarios. */
 export function ContextualSearchPage() {
 	return (
 		<>

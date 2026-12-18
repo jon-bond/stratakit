@@ -25,18 +25,29 @@ import styles from "./contextual.module.css";
 interface PlaceTreeProps {
 	/** What was typed for places. */
 	words: string;
+	/** Applied place, search and conditions used for comparison. */
 	current: CollectionState;
+	/** Changes the place while preserving search and conditions. */
 	onPick: (path: string) => void;
 	/** How many results the project has for the words. */
 	projectCount: number;
+	/** Copies the local query into project search on explicit request. */
 	onCarry: () => void;
 	/** Up from the first place goes back to the field. */
 	onLeaveStart: () => void;
 	/** Whether the list hides behind its title, for narrow screens. */
 	collapsible: boolean;
+	/** Whether the mobile list is open, including after a search edit. */
+	expanded: boolean;
+	/** Records an explicit expand or collapse action. */
+	onExpandedChange: (open: boolean) => void;
+	/** Focus destination when the list is collapsed. */
+	toggleRef: React.Ref<HTMLButtonElement>;
+	/** List used for keyboard navigation and focus restoration. */
 	listRef: React.Ref<HTMLUListElement>;
 }
 
+/** Lists matching places and shows how many clashes each would contain. */
 export function PlaceTree(props: PlaceTreeProps) {
 	const {
 		words,
@@ -46,17 +57,19 @@ export function PlaceTree(props: PlaceTreeProps) {
 		onCarry,
 		onLeaveStart,
 		collapsible,
+		expanded,
+		onExpandedChange,
+		toggleRef,
 		listRef,
 	} = props;
-	const [isOpen, setIsOpen] = React.useState(false);
+
 	const titleId = React.useId();
 	const listId = React.useId();
 
 	const found = findPlaces(words);
 	const isNarrowed =
 		current.search.trim() !== "" || Object.keys(current.conditions).length > 0;
-	// Words always show what they found, or typing would seem to do nothing.
-	const isShown = !collapsible || isOpen || words !== "";
+	const isShown = !collapsible || expanded;
 	const countText = words
 		? `${found.length ? countOf(found.length, "place matches", "places match") : "No places match"} “${words}”`
 		: countOf(found.length, "place", "places");
@@ -70,7 +83,8 @@ export function PlaceTree(props: PlaceTreeProps) {
 					aria-expanded={isShown}
 					aria-controls={isShown ? listId : undefined}
 					startIcon={<Icon href={isShown ? svgChevronDown : svgChevronRight} />}
-					onClick={() => setIsOpen(!isShown)}
+					ref={toggleRef}
+					onClick={() => onExpandedChange(!expanded)}
 					className={styles.treeToggle}
 				>
 					Places: {current.scope}

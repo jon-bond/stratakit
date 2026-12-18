@@ -32,10 +32,13 @@ import styles from "./contextual.module.css";
 export const projectShortcut = describeShortcut("K");
 
 interface TargetFieldProps {
+	/** Destination chosen by the picker or the last active section. */
 	target: Target;
+	/** Query belonging to the active target. */
 	text: string;
 	/** The place, which is all that a search for clashes covers. */
 	scope: string;
+	/** Updates only the active query. */
 	onTextChange: (text: string) => void;
 	/** A choice in the picker. The words of every target stay as they are. */
 	onTargetChange: (target: Target) => void;
@@ -43,11 +46,13 @@ interface TargetFieldProps {
 	onCarry?: () => void;
 	/** Down or Enter, for a target whose results are a list to move into. */
 	onEnterResults?: () => void;
+	/** Shared field targeted by shortcuts and focus restoration. */
 	inputRef: React.RefObject<HTMLInputElement | null>;
 	/** Whether the picker opens as a sheet, for narrow screens. */
 	sheet: boolean;
 }
 
+/** Pairs the active target picker with its own restored query. */
 export function TargetField(props: TargetFieldProps) {
 	const {
 		target,

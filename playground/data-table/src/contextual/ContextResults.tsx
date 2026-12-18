@@ -65,11 +65,17 @@ export const renderContextField =
 		) : undefined;
 
 interface ContextResultsProps {
+	/** Collection whose matching records and conditions are displayed. */
 	filters: CollectionFilters<Clash>;
+	/** Field that orders all matching clashes. */
 	sort: SortId;
+	/** Sets the ordering without changing which records match. */
 	onSortChange: (sort: SortId) => void;
+	/** Presentation of the current matches. */
 	layout: Layout;
+	/** Switches presentation while keeping collection state. */
 	onLayoutChange: (layout: Layout) => void;
+	/** Heading focused after applying or undoing changes. */
 	titleRef: React.RefObject<HTMLHeadingElement | null>;
 	/** Shown above the clashes after something else changed them. */
 	notice?: React.ReactNode;
@@ -77,9 +83,11 @@ interface ContextResultsProps {
 	onEditSearch: () => void;
 	/** How many results the project has for the table's search. */
 	projectCount: number;
+	/** Copies the local query into project search on explicit request. */
 	onCarry: () => void;
 }
 
+/** Displays the active search, editable conditions and sorted clashes. */
 export function ContextResults(props: ContextResultsProps) {
 	const {
 		filters,
@@ -219,8 +227,11 @@ export function ContextResults(props: ContextResultsProps) {
 // ----------------------------------------------------------------------------
 
 interface ContextTableProps {
+	/** Collection whose matching records and conditions are displayed. */
 	filters: CollectionFilters<Clash>;
+	/** Heading that names the results table. */
 	labelledBy: string;
+	/** Current match count for the filter controls. */
 	countText: string;
 }
 
@@ -285,7 +296,9 @@ function ContextTable(props: ContextTableProps) {
 // ----------------------------------------------------------------------------
 
 interface AssigneeChecklistProps {
+	/** Field whose account options are searchable. */
 	field: FilterField<Clash>;
+	/** Collection whose matching records and conditions are displayed. */
 	filters: CollectionFilters<Clash>;
 }
 
@@ -338,8 +351,11 @@ function AssigneeChecklist(props: AssigneeChecklistProps) {
 // ----------------------------------------------------------------------------
 
 interface NoMatchesProps {
+	/** Collection whose matching records and conditions are displayed. */
 	filters: CollectionFilters<Clash>;
+	/** Number of matches offered by project search. */
 	projectCount: number;
+	/** Copies the local query into project search on explicit request. */
 	onCarry: () => void;
 	/** The button that was pressed is about to go. */
 	onChanged: () => void;

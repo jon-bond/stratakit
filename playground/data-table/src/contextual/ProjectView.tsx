@@ -47,23 +47,33 @@ import styles from "./contextual.module.css";
 type PreviewItem = Exclude<Item, { kind: "view" }>;
 
 interface ProjectViewProps {
+	/** Trimmed query for this target. */
 	words: string;
+	/** Project matches before applying draft conditions. */
 	found: ReturnType<typeof findInProject>;
 	/** Ticks on the clashes found. They are a draft until they are shown in the table. */
 	draft: CollectionFilters<Clash>;
+	/** Applied place, search and conditions used for comparison. */
 	current: CollectionState;
 	/** The table's own count, such as "3 of 8 clashes in North span". */
 	tableCount: string;
+	/** Stable identity of the result being inspected. */
 	previewKey: string | null;
+	/** Selects a result or clears a stale preview. */
 	onPreview: (key: string | null) => void;
+	/** Closes the preview and restores focus within this search. */
+	onClosePreview: () => void;
+	/** Leaves project search and focuses the collection. */
 	onBack: () => void;
 	/** Changes the table once, and goes back to it. */
 	onApply: (next: CollectionState) => void;
 	/** Up from the first result goes back to the field. */
 	onLeaveStart: () => void;
+	/** List used for keyboard navigation and focus restoration. */
 	listRef: React.Ref<HTMLDivElement>;
 }
 
+/** Previews project matches before applying any changes to the collection. */
 export function ProjectView(props: ProjectViewProps) {
 	const {
 		words,
@@ -73,6 +83,7 @@ export function ProjectView(props: ProjectViewProps) {
 		tableCount,
 		previewKey,
 		onPreview,
+		onClosePreview,
 		onBack,
 		onApply,
 		onLeaveStart,
@@ -130,7 +141,11 @@ export function ProjectView(props: ProjectViewProps) {
 	}, [isStale, onPreview]);
 
 	return (
-		<section aria-labelledby={titleId} className={styles.project}>
+		<section
+			data-project-results
+			aria-labelledby={titleId}
+			className={styles.project}
+		>
 			<div className={styles.projectBar}>
 				<div className={filterStyles.titleLine}>
 					<Typography
@@ -290,14 +305,7 @@ export function ProjectView(props: ProjectViewProps) {
 						item={previewed}
 						current={current}
 						onApply={onApply}
-						onClose={() => {
-							onPreview(null);
-							document
-								.querySelector<HTMLElement>(
-									`[data-key="${CSS.escape(getItemKey(previewed))}"]`,
-								)
-								?.focus();
-						}}
+						onClose={onClosePreview}
 					/>
 				)}
 			</div>
@@ -327,6 +335,7 @@ export function ProjectView(props: ProjectViewProps) {
 	);
 }
 
+/** Shows a keyboard shortcut beside the action it performs. */
 function Hint(props: { keys: string; label: string }) {
 	const { keys, label } = props;
 	return (
@@ -344,8 +353,11 @@ function Hint(props: { keys: string; label: string }) {
 // ----------------------------------------------------------------------------
 
 interface TransferSummaryProps {
+	/** Proposed changes and the exact records that would be shown. */
 	transfer: ReturnType<typeof planTransfer>;
+	/** Whether the project filters constrain the transfer. */
 	hasDraft: boolean;
+	/** Commits the previewed changes and returns to the collection. */
 	onApply: () => void;
 }
 
@@ -402,11 +414,17 @@ function TransferSummary(props: TransferSummaryProps) {
 // ----------------------------------------------------------------------------
 
 interface PreviewProps {
+	/** Preview element scrolled into view on narrow screens. */
 	ref: React.Ref<HTMLElement>;
+	/** Identifier referenced by the expanded result. */
 	id: string;
+	/** Project result being inspected. */
 	item: PreviewItem;
+	/** Applied place, search and conditions used for comparison. */
 	current: CollectionState;
+	/** Commits the previewed changes and returns to the collection. */
 	onApply: (next: CollectionState) => void;
+	/** Dismisses the inspector and returns to its result. */
 	onClose: () => void;
 }
 
@@ -417,9 +435,10 @@ interface PreviewContent {
 	/** Why it is or isn't in the table. */
 	noteTitle?: string;
 	note: string;
-	action?: { label: string; next: CollectionState };
+	action?: { label: string; next: CollectionState; changes?: string[] };
 }
 
+/** Explains how opening one result would affect the current collection. */
 function Preview(props: PreviewProps) {
 	const { ref, id, item, current, onApply, onClose } = props;
 	const titleId = React.useId();
@@ -466,6 +485,16 @@ function Preview(props: PreviewProps) {
 					</Typography>
 				)}
 				<Typography>{content.note}</Typography>
+				{action?.changes && (
+					<div>
+						<strong>Showing this clash will make these changes</strong>
+						<ul>
+							{action.changes.map((change) => (
+								<li key={change}>{change}</li>
+							))}
+						</ul>
+					</div>
+				)}
 			</div>
 			{action && (
 				<div className={filterStyles.actions}>
@@ -520,12 +549,14 @@ function describeClash(clash: Clash, current: CollectionState): PreviewContent {
 					title: `Not in ${current.scope}`,
 					why: `Your table shows ${current.scope}.`,
 					action: `Go to ${clash.span}`,
+					change: `Change place from ${current.scope} to ${clash.span}`,
 				};
 			case "search":
 				return {
 					title: `Hidden by your search “${current.search.trim()}”`,
 					why: `Your search “${current.search.trim()}” doesn't match it.`,
 					action: "Clear search",
+					change: `Clear search “${current.search.trim()}”`,
 				};
 			case "filter": {
 				const { field } = hiddenBy;
@@ -534,11 +565,13 @@ function describeClash(clash: Clash, current: CollectionState): PreviewContent {
 					title: `Hidden by ${field.label}: ${describeValues(field, chosen)}`,
 					why: `This clash has ${field.label}: ${field.getValue(clash)}.`,
 					action: `Remove ${field.label}`,
+					change: `Remove ${field.label}: ${describeValues(field, chosen)}`,
 				};
 			}
 		}
 	};
-	const [first, ...others] = causes.map(describe);
+	const reasons = causes.map(describe);
+	const [first, ...others] = reasons;
 	if (!others.length) {
 		return {
 			...shared,
@@ -550,9 +583,10 @@ function describeClash(clash: Clash, current: CollectionState): PreviewContent {
 	return {
 		...shared,
 		noteTitle: `Hidden by ${causes.length} things`,
-		note: `${[first, ...others].map(({ why }) => why).join(" ")} ${untouched}`,
+		note: `${reasons.map(({ why }) => why).join(" ")} ${untouched}`,
 		action: {
 			label: `Show it in the table · ${results}`,
+			changes: reasons.map(({ change }) => change),
 			next,
 		},
 	};

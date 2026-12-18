@@ -23,10 +23,13 @@ const playgroundIndex = {
 				);
 				response.setHeader("Content-Type", "text/html");
 				response.end(
-					html.replace(
-						/%(VITE_\w+)%/g,
-						(placeholder, key) => server.config.env[key] ?? placeholder,
-					),
+					// Keep prototype links on this checkout when Vite uses another port.
+					html
+						.replaceAll('href="http://localhost:5199/', 'href="/')
+						.replace(
+							/%(VITE_\w+)%/g,
+							(placeholder, key) => server.config.env[key] ?? placeholder,
+						),
 				);
 			} catch (error) {
 				next(error);

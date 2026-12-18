@@ -514,6 +514,10 @@ test("a clash that two things hide is shown in one step", async ({ page }) => {
 	await expect(preview(page)).toContainText(
 		"Your table shows North span. This clash has Status: Resolved.",
 	);
+	await expect(preview(page)).toContainText(
+		"Change place from North span to South span / Deck",
+	);
+	await expect(preview(page)).toContainText("Remove Status: Open");
 	await button(preview(page), "Show it in the table · 3 results").click();
 	await expectTable(page, {
 		count: "3 of 3 clashes in South span / Deck",
@@ -530,6 +534,31 @@ test("a clash that two things hide is shown in one step", async ({ page }) => {
 		"aria-current",
 		"true",
 	);
+});
+
+test("the reveal preview names the search and filter it will remove", async ({
+	page,
+}) => {
+	await field(page).fill("drain");
+	await pick(page, "Project");
+	await field(page).fill("deck");
+	await projectRow(page, /C-102/).click();
+	await expect(preview(page)).toContainText("Clear search “drain”");
+	await expect(preview(page)).toContainText("Remove Status: Open");
+});
+
+test("reopening Project selects its restored query before typing", async ({
+	page,
+}) => {
+	await field(page).fill("deck");
+	await page.keyboard.press("ControlOrMeta+k");
+	await field(page).fill("drain");
+	await page.keyboard.press("Escape");
+	await page.keyboard.press("ControlOrMeta+k");
+	await page.keyboard.type("pier");
+	await expect(field(page)).toHaveValue("pier");
+	await page.keyboard.press("Escape");
+	await expect(field(page)).toHaveValue("deck");
 });
 
 test("the shortcuts go to the right search", async ({ page }) => {
@@ -605,6 +634,32 @@ test("says settled counts and the target to screen readers", async ({
 
 test.describe("on a narrow touch screen", () => {
 	test.use({ viewport: { width: 390, height: 760 }, hasTouch: true });
+
+	test("Escape from project controls restores the collapsed Places toggle", async ({
+		page,
+	}) => {
+		const toggle = button(shell(page), "Places: North span");
+		await toggle.focus();
+		await page.keyboard.press("ControlOrMeta+k");
+		await button(shell(page), "Back to table").focus();
+		await page.keyboard.press("Escape");
+		await expect(toggle).toBeFocused();
+		await expect(toggle).toHaveAttribute("aria-expanded", "false");
+	});
+
+	test("Places can collapse with a query and reopens on the next edit", async ({
+		page,
+	}) => {
+		const toggle = button(shell(page), "Places: North span");
+		await toggle.tap();
+		await field(page).fill("deck");
+		await toggle.tap();
+		await expect(toggle).toHaveAttribute("aria-expanded", "false");
+		await expect(field(page)).toHaveValue("deck");
+		await field(page).fill("pier");
+		await expect(toggle).toHaveAttribute("aria-expanded", "true");
+		await expect(places(page)).toHaveCount(2);
+	});
 
 	test("the target stays in sight and the picker is a sheet", async ({
 		page,

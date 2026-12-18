@@ -45,6 +45,7 @@ import type { CollectionState, LocalTarget, SortId, Target } from "./model.ts";
 import appStyles from "../App.module.css";
 import filterStyles from "../filters/filters.module.css";
 import styles from "./contextual.module.css";
+import "./forced-colors.css";
 
 const everywhere = () => true;
 const openOnly: Conditions = { status: ["Open"] };
@@ -61,6 +62,7 @@ interface ContextualSearchProps {
 	shortcuts?: boolean;
 }
 
+/** Coordinates the shared search field, local results and project draft. */
 export function ContextualSearch(props: ContextualSearchProps) {
 	const { shortcuts = false } = props;
 
@@ -96,6 +98,8 @@ export function ContextualSearch(props: ContextualSearchProps) {
 	const isPhone = useIsPhone();
 	const inputRef = React.useRef<HTMLInputElement>(null);
 	const titleRef = React.useRef<HTMLHeadingElement>(null);
+	const treeToggleRef = React.useRef<HTMLButtonElement>(null);
+	const [treeOpen, setTreeOpen] = React.useState(false);
 	const treeRef = React.useRef<HTMLUListElement>(null);
 	const projectListRef = React.useRef<HTMLDivElement>(null);
 	/** Where focus was when the project opened, for Escape to go back to. */
@@ -113,6 +117,7 @@ export function ContextualSearch(props: ContextualSearchProps) {
 	// The words for clashes are the table's search itself, never a copy of it.
 	const text = target === "clashes" ? filters.search : texts[target];
 	const setText = (next: string) => {
+		if (target === "places" && next.trim()) setTreeOpen(true);
 		if (target === "clashes") filters.setSearch(next);
 		else dispatch({ type: "text", target, text: next });
 	};
@@ -142,7 +147,8 @@ export function ContextualSearch(props: ContextualSearchProps) {
 								element.closest<HTMLElement>("[data-section]")?.dataset.section,
 						}
 					: null;
-			dispatch({ type: "target", target: "project" });
+			// Select the restored project query after React updates the shared input.
+			flushSync(() => dispatch({ type: "target", target: "project" }));
 		}
 		focusField();
 	};
@@ -159,7 +165,9 @@ export function ContextualSearch(props: ContextualSearchProps) {
 		else if (section === "places") {
 			(
 				treeRef.current?.querySelector<HTMLElement>("[aria-current]") ??
-				treeRef.current?.querySelector<HTMLElement>("[data-row]")
+				treeRef.current?.querySelector<HTMLElement>("[data-row]") ??
+				treeToggleRef.current ??
+				inputRef.current
 			)?.focus();
 		}
 	};
@@ -242,18 +250,23 @@ export function ContextualSearch(props: ContextualSearchProps) {
 		return () => window.removeEventListener("keydown", handleKeyDown);
 	});
 
+	const closePreview = () => {
+		if (!state.previewKey) return;
+		const key = state.previewKey;
+		const wasInField = document.activeElement === inputRef.current;
+		flushSync(() => dispatch({ type: "preview", key: null }));
+		if (!wasInField) {
+			projectListRef.current
+				?.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`)
+				?.focus();
+		}
+	};
+
 	const handleKeyDown = (event: React.KeyboardEvent) => {
 		// A menu or popover that is open takes Escape itself, and stops it here.
 		if (event.key !== "Escape" || target !== "project") return;
 		if (state.previewKey) {
-			const key = state.previewKey;
-			const wasInField = document.activeElement === inputRef.current;
-			flushSync(() => dispatch({ type: "preview", key: null }));
-			if (!wasInField) {
-				projectListRef.current
-					?.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`)
-					?.focus();
-			}
+			closePreview();
 			return;
 		}
 		goBack();
@@ -293,7 +306,10 @@ export function ContextualSearch(props: ContextualSearchProps) {
 					}
 					onEnterResults={
 						target === "places"
-							? () => focusFirstRow(treeRef.current)
+							? () => {
+									if (isPhone && !treeOpen) flushSync(() => setTreeOpen(true));
+									focusFirstRow(treeRef.current);
+								}
 							: target === "project"
 								? () => focusFirstRow(projectListRef.current)
 								: undefined
@@ -317,6 +333,7 @@ export function ContextualSearch(props: ContextualSearchProps) {
 						tableCount={tableCount}
 						previewKey={state.previewKey}
 						onPreview={(key) => dispatch({ type: "preview", key })}
+						onClosePreview={closePreview}
 						onBack={() => goBack("table")}
 						onApply={apply}
 						onLeaveStart={focusField}
@@ -337,6 +354,9 @@ export function ContextualSearch(props: ContextualSearchProps) {
 							onCarry={() => carry(texts.places.trim())}
 							onLeaveStart={focusField}
 							collapsible={isPhone}
+							expanded={treeOpen}
+							onExpandedChange={setTreeOpen}
+							toggleRef={treeToggleRef}
 							listRef={treeRef}
 						/>
 					</div>
@@ -349,7 +369,9 @@ export function ContextualSearch(props: ContextualSearchProps) {
 							onLayoutChange={setLayout}
 							titleRef={titleRef}
 							onEditSearch={() => {
-								dispatch({ type: "target", target: "clashes" });
+								flushSync(() =>
+									dispatch({ type: "target", target: "clashes" }),
+								);
 								focusField();
 							}}
 							projectCount={countInProject(

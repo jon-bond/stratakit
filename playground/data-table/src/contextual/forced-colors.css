@@ -1,0 +1,22 @@
+/*---------------------------------------------------------------------------------------------
+ * Copyright (c) Bentley Systems, Incorporated. All rights reserved.
+ * See LICENSE.md in the project root for license terms and full copyright notice.
+ *--------------------------------------------------------------------------------------------*/
+
+@media (forced-colors: active) {
+	/* Keep the active target marker visible when backgrounds are replaced. */
+	[data-contextual-search] [data-section][data-active="true"]::before {
+		forced-color-adjust: none;
+		background-color: Highlight;
+	}
+
+	[data-contextual-search] [data-project-results] {
+		border-block-start-color: Highlight;
+	}
+
+	/* The selected row loses its background in forced colors. */
+	[data-contextual-search] [data-row]:is([aria-current="true"], [aria-expanded="true"]) {
+		outline: 2px solid Highlight;
+		outline-offset: -2px;
+	}
+}
