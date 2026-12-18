@@ -245,6 +245,8 @@ test.describe("keyboard", () => {
 		await expect(page.getByRole("tree")).toBeVisible();
 
 		await page.keyboard.press("Tab");
+		await expect(page.getByRole("treeitem", { name: "Item 1" })).toBeFocused();
+		await expect(page.getByRole("button", { name: "Action 1" })).toBeVisible();
 		await page.keyboard.press("Tab");
 		await expect(page.getByRole("button", { name: "Action 1" })).toBeFocused();
 		await page.keyboard.press("ArrowRight");
