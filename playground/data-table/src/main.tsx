@@ -7,15 +7,36 @@ import { Root } from "@stratakit/mui";
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 
-const prefersDark = matchMedia("(prefers-color-scheme: dark)").matches;
+const storageKey = "playground-color-scheme";
+
+/** Starts from the system setting, then remembers the toggle in the top bar. */
+function Playground() {
+	const [colorScheme, setColorScheme] = React.useState<"light" | "dark">(() => {
+		const stored = localStorage.getItem(storageKey);
+		if (stored === "light" || stored === "dark") return stored;
+		return matchMedia("(prefers-color-scheme: dark)").matches
+			? "dark"
+			: "light";
+	});
+
+	return (
+		<Root colorScheme={colorScheme}>
+			<App
+				colorScheme={colorScheme}
+				onColorSchemeChange={(next) => {
+					localStorage.setItem(storageKey, next);
+					setColorScheme(next);
+				}}
+			/>
+		</Root>
+	);
+}
 
 const root = document.getElementById("root");
 if (!root) throw new Error("#root element not found");
 
 createRoot(root).render(
 	<React.StrictMode>
-		<Root colorScheme={prefersDark ? "dark" : "light"}>
-			<App />
-		</Root>
+		<Playground />
 	</React.StrictMode>,
 );

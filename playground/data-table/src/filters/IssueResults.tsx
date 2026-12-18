@@ -22,6 +22,7 @@ import { fixedTableRows } from "./issueVariants.ts";
 import { useCollectionFilters } from "./useCollectionFilters.ts";
 
 import type { Layout } from "./ClashResults.tsx";
+import type { FilterTab } from "./FilterBar.tsx";
 import type { IssueColumnId } from "./IssueTable.tsx";
 import type { Issue } from "./issues.ts";
 import type { IssueVariants } from "./issueVariants.ts";
@@ -45,6 +46,20 @@ export function useIssueFilters(conditions?: Conditions) {
 
 const noVariants: IssueVariants = {};
 
+/** Assigned to has a tab of its own: it searches over a thousand accounts. */
+const filterTabs: FilterTab[] = [
+	{
+		label: "Filter by",
+		title: "Filter table by",
+		fieldIds: ["status", "opened", "highPriority"],
+	},
+	{
+		label: "Assigned to",
+		title: "Filter table by assigned",
+		fieldIds: ["assignee"],
+	},
+];
+
 export interface IssueResultsProps extends Partial<FieldValueOptions> {
 	filters: CollectionFilters<Issue>;
 	/** The table when left out. */
@@ -55,6 +70,8 @@ export interface IssueResultsProps extends Partial<FieldValueOptions> {
 	switchPlacement?: "bar" | "title";
 	/** Whether search and Filter sit at the end of the title's line. */
 	toolsAtEnd?: boolean;
+	/** Whether search starts the line, with the title, count and Filter at its end. */
+	searchAtStart?: boolean;
 	/** Hidden columns keep their filters and chips. */
 	hiddenColumns?: IssueColumnId[];
 	/** Whether ⌘F or Ctrl+F goes to this search. At most one on a page. */
@@ -75,6 +92,7 @@ export function IssueResults(props: IssueResultsProps) {
 		switchLabels = "icons",
 		switchPlacement = "bar",
 		toolsAtEnd = false,
+		searchAtStart = false,
 		fieldNames = true,
 		markFiltered = false,
 		hiddenColumns,
@@ -109,19 +127,16 @@ export function IssueResults(props: IssueResultsProps) {
 			control({ field, scope: filters })
 		);
 	const renderFields = variants.apply
-		? (fields: Field[]) => (
+		? (
+				fields: Field[],
+				layout: (render: (field: Field) => React.ReactNode) => React.ReactNode,
+			) => (
 				<ApplyScope
 					filters={filters}
 					noun="issues"
 					fieldIds={fields.map(({ id }) => id)}
 				>
-					{(draft) =>
-						fields.map((field) => (
-							<React.Fragment key={field.id}>
-								{control({ field, scope: draft })}
-							</React.Fragment>
-						))
-					}
+					{(draft) => layout((field) => control({ field, scope: draft }))}
 				</ApplyScope>
 			)
 		: undefined;
@@ -136,7 +151,11 @@ export function IssueResults(props: IssueResultsProps) {
 
 	return (
 		<div className={styles.results}>
-			<div className={styles.bar}>
+			<div
+				className={
+					searchAtStart ? `${styles.bar} ${styles.barSearchStart}` : styles.bar
+				}
+			>
 				<div className={styles.titleLine}>
 					<Typography
 						ref={titleRef}
@@ -144,7 +163,8 @@ export function IssueResults(props: IssueResultsProps) {
 						tabIndex={-1}
 						variant="subtitle-md"
 						render={headingLevel === 2 ? <h2 /> : <h4 />}
-						className={`${appStyles.heading} ${styles.title}`}
+						// The count says "issues", so with search at the start the title is only for screen readers.
+						className={`${appStyles.heading} ${styles.title} ${searchAtStart ? appStyles.visuallyHidden : ""}`}
 					>
 						Issues
 					</Typography>
@@ -175,6 +195,7 @@ export function IssueResults(props: IssueResultsProps) {
 						countText={countText}
 						renderField={renderField}
 						renderFields={renderFields}
+						tabs={filterTabs}
 					/>
 					{switchPlacement === "bar" && layoutSwitch}
 				</div>

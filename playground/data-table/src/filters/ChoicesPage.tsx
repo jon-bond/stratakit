@@ -66,6 +66,7 @@ function HiddenColumnExample(props: HiddenColumnExampleProps) {
 				filters={filters}
 				hiddenColumns={hiddenColumns}
 				headingLevel={4}
+				searchAtStart
 			/>
 		</div>
 	);
@@ -77,7 +78,6 @@ interface ExampleProps {
 	variants?: IssueVariants;
 	conditions?: Conditions;
 	hiddenColumns?: IssueColumnId[];
-	toolsAtEnd?: boolean;
 }
 
 /** Two examples on a page differ only in `variants`. */
@@ -87,7 +87,6 @@ function Example(props: ExampleProps) {
 		variants,
 		conditions,
 		hiddenColumns = taskColumns,
-		toolsAtEnd,
 	} = props;
 	const filters = useIssueFilters(conditions);
 	return (
@@ -95,9 +94,9 @@ function Example(props: ExampleProps) {
 			<IssueResults
 				filters={filters}
 				variants={variants}
-				toolsAtEnd={toolsAtEnd}
 				hiddenColumns={hiddenColumns}
 				headingLevel={4}
+				searchAtStart
 			/>
 		</div>
 	);
@@ -370,8 +369,8 @@ export function FilterChoicesPage() {
 			>
 				<Options>
 					<Option
-						title="A. Stop at 15 rows, then scroll inside"
-						text="At 15 rows, or 80% of the window if that is less. The bar and the headers stay in sight, and the page stays short. But a second scroll bar, and fewer rows in view at once."
+						title="A. Stop at 10 rows, then scroll inside"
+						text="At 10 rows, or 80% of the window if that is less. The bar and the headers stay in sight, and the page stays short. But a second scroll bar, and fewer rows in view at once."
 						current
 					>
 						{(id) => <Example labelledBy={id} />}
@@ -401,7 +400,7 @@ export function FilterChoicesPage() {
 			>
 				<Options stacked>
 					<Option title="Every A choice" current>
-						{(id) => <Example labelledBy={id} hiddenColumns={[]} toolsAtEnd />}
+						{(id) => <Example labelledBy={id} hiddenColumns={[]} />}
 					</Option>
 				</Options>
 			</Question>

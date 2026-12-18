@@ -11,8 +11,10 @@
 		<title>Playground</title>
 		<script>
 			// Hosted on GitHub Pages, or local: opened from disk, or through a dev server.
-			const hosted = !["", "localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+			const localhost = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+			const hosted = !localhost && location.hostname !== "";
 			document.documentElement.dataset.env = hosted ? "hosted" : "local";
+			document.documentElement.dataset.localhost = localhost;
 		</script>
 		<style>
 			/* Values based on `internal/theme-{light,dark}.json`; this page has no build step. */
@@ -33,6 +35,8 @@
 					oklch(89.34% 0.027 178.99 / 0.5),
 					oklch(33.76% 0.059 170.74 / 0.5)
 				);
+				--bg-mono-muted: light-dark(oklch(87.77% 0.005 247.88), oklch(34.4% 0.011 264.42));
+				--border-glow: light-dark(oklch(0% 0 0 / 12%), oklch(100% 0 0 / 16%));
 				--positive: light-dark(oklch(52% 0.14 150), oklch(76% 0.17 150));
 
 				--font-sans: "InterVariable", "Noto Sans", "Open Sans", system-ui, sans-serif;
@@ -72,7 +76,8 @@
 
 			/* Dev server instructions mean nothing to visitors of the hosted page. */
 			[data-env="hosted"] [data-only="local"],
-			[data-env="local"] [data-only="hosted"] {
+			[data-env="local"] [data-only="hosted"],
+			[data-localhost="false"] [data-only="localhost"] {
 				display: none;
 			}
 
@@ -206,24 +211,39 @@
 				background-color: var(--bg-depth);
 			}
 
+			/* Until the check below answers, neither the frame nor the empty message is right. */
 			.card:not([data-state="up"]) .preview iframe,
-			.card[data-state="up"] .previewEmpty {
+			.card:not([data-state="down"]) .previewEmpty {
 				display: none;
+			}
+
+			/* StrataKit's neutral Badge, over the thumbnail so it reads before the title. */
+			.stage {
+				position: absolute;
+				inset-block-start: 1.125rem;
+				inset-inline-end: 1.125rem;
+				padding-inline: 6px;
+				border: 1px solid var(--border-glow);
+				border-radius: 9999px;
+				background-color: var(--bg-mono-muted);
+				color: var(--text-primary);
+				font-size: 12px;
+				line-height: 16px;
+				white-space: nowrap;
 			}
 
 			.body {
 				flex: 1;
 				display: flex;
 				flex-direction: column;
-				gap: 0.5rem;
+				justify-content: space-between;
+				gap: 1rem;
 				padding: 1rem 1.25rem 1.25rem;
 			}
 
-			.titleRow {
-				display: flex;
-				align-items: baseline;
-				justify-content: space-between;
-				gap: 0.75rem;
+			.summary {
+				display: grid;
+				gap: 0.5rem;
 			}
 
 			h2 {
@@ -245,33 +265,6 @@
 				inset: 0;
 			}
 
-			.status {
-				flex-shrink: 0;
-				display: inline-flex;
-				align-items: center;
-				gap: 0.375rem;
-				color: var(--text-secondary);
-				font-size: 0.75rem;
-				font-weight: 500;
-			}
-
-			.status::before {
-				content: "";
-				inline-size: 0.5rem;
-				block-size: 0.5rem;
-				border-radius: 50%;
-				border: 1.5px solid currentColor;
-			}
-
-			.card[data-state="up"] .status {
-				color: var(--text-secondary);
-			}
-
-			.card[data-state="up"] .status::before {
-				background-color: var(--positive);
-				border-color: var(--positive);
-			}
-
 			.description {
 				color: var(--text-secondary);
 				text-wrap: pretty;
@@ -280,9 +273,8 @@
 			.tags {
 				display: flex;
 				flex-wrap: wrap;
-				gap: 0.375rem;
+				gap: 0.5rem;
 				list-style: none;
-				margin-block-start: 0.25rem;
 			}
 
 			.tags li {
@@ -293,25 +285,14 @@
 				font-size: 0.75rem;
 			}
 
-			.tags .stage {
-				background-color: transparent;
-				box-shadow: inset 0 0 0 1px var(--accent);
-				color: var(--accent-text);
-				font-weight: 500;
-			}
-
 			.tags time {
 				font-variant-numeric: tabular-nums;
 			}
 
-			/* Sits above the stretched link so the command can be selected and copied. */
 			.run {
-				position: relative;
-				z-index: 1;
 				display: flex;
 				align-items: center;
 				gap: 0.5rem;
-				margin-block-start: auto;
 				padding: 0.375rem 0.375rem 0.375rem 0.625rem;
 				background-color: var(--bg-depth);
 				border: 1px solid var(--border-muted);
@@ -376,7 +357,7 @@
 				padding-inline-start: 1.25rem;
 			}
 
-			.add code {
+			.add ol code {
 				font-family: var(--font-mono);
 				font-size: 0.8125em;
 				padding: 0.0625rem 0.25rem;
@@ -405,41 +386,38 @@
 			<ul class="grid">
 				<!--
 					To add a prototype, copy this whole <li> and change:
-					the link `href` (port) and `data-hosted-href` (folder on GitHub Pages), title, description,
-					tags and the command. Then build it in `.github/workflows/playground-pages.yaml`.
-					First tag is the stage: Exploring, Ready for review or Parked.
-					Second is the date it was last touched.
-					Status and the live thumbnail are filled in by the script below.
+					the link `href` (port) and `data-hosted-href` (folder on GitHub Pages), title, description
+					and tags. A new project also needs its command in the "Add a prototype" tile.
+					Then build it in `.github/workflows/playground-pages.yaml`.
+					The stage over the thumbnail is Exploring, Ready for review or Parked.
+					Tags are libraries, with the date it was last touched after the first.
+					The live thumbnail is filled in by the script below.
 				-->
 				<li>
 					<article class="card" data-card>
 						<div class="preview">
 							<span class="previewEmpty" data-only="local">Start it to see a preview</span>
+							<span class="previewEmpty" data-only="hosted">Not available right now</span>
 							<iframe title="" aria-hidden="true" tabindex="-1" loading="lazy" inert></iframe>
+							<p class="stage">Exploring</p>
 						</div>
 						<div class="body">
-							<div class="titleRow">
+							<div class="summary">
 								<h2>
 									<a class="cardLink" href="http://localhost:5199/" data-hosted-href="./data-table/"
 										>Data tables</a
 									>
 								</h2>
-								<span class="status" data-status>Checking</span>
+								<p class="description">
+									Sub-rows, parent selection and multi-column sorting, with options compared side by
+									side.
+								</p>
 							</div>
-							<p class="description">
-								Sub-rows, parent selection and multi-column sorting, with options compared side by
-								side.
-							</p>
 							<ul class="tags">
-								<li class="stage">Exploring</li>
+								<li>MUI</li>
 								<li><time datetime="2026-12-16">2026-12-16</time></li>
 								<li>TanStack Table</li>
-								<li>MUI</li>
 							</ul>
-							<div class="run" data-only="local">
-								<code>cd playground/data-table && pnpm dev</code>
-								<button class="copy" type="button" data-copy>Copy</button>
-							</div>
 						</div>
 					</article>
 				</li>
@@ -449,10 +427,12 @@
 					<article class="card" data-card>
 						<div class="preview">
 							<span class="previewEmpty" data-only="local">Start it to see a preview</span>
+							<span class="previewEmpty" data-only="hosted">Not available right now</span>
 							<iframe title="" aria-hidden="true" tabindex="-1" loading="lazy" inert></iframe>
+							<p class="stage">Exploring</p>
 						</div>
 						<div class="body">
-							<div class="titleRow">
+							<div class="summary">
 								<h2>
 									<a
 										class="cardLink"
@@ -461,21 +441,15 @@
 										>Filters</a
 									>
 								</h2>
-								<span class="status" data-status>Checking</span>
+								<p class="description">
+									What we found about filtering, then a filter bar that works the same on a table,
+									cards and a list.
+								</p>
 							</div>
-							<p class="description">
-								What we found about filtering, then a filter bar that works the same on a table,
-								cards and a list.
-							</p>
 							<ul class="tags">
-								<li class="stage">Exploring</li>
-								<li><time datetime="2026-12-16">2026-12-16</time></li>
 								<li>MUI</li>
+								<li><time datetime="2026-12-16">2026-12-16</time></li>
 							</ul>
-							<div class="run" data-only="local">
-								<code>cd playground/data-table && pnpm dev</code>
-								<button class="copy" type="button" data-copy>Copy</button>
-							</div>
 						</div>
 					</article>
 				</li>
@@ -485,10 +459,12 @@
 					<article class="card" data-card>
 						<div class="preview">
 							<span class="previewEmpty" data-only="local">Start it to see a preview</span>
+							<span class="previewEmpty" data-only="hosted">Not available right now</span>
 							<iframe title="" aria-hidden="true" tabindex="-1" loading="lazy" inert></iframe>
+							<p class="stage">Exploring</p>
 						</div>
 						<div class="body">
-							<div class="titleRow">
+							<div class="summary">
 								<h2>
 									<a
 										class="cardLink"
@@ -497,26 +473,21 @@
 										>Search</a
 									>
 								</h2>
-								<span class="status" data-status>Checking</span>
+								<p class="description">
+									A dialog that finds anything in the project, filters what it finds and shows it in
+									the table.
+								</p>
 							</div>
-							<p class="description">
-								A dialog that finds anything in the project, filters what it finds and shows it in
-								the table.
-							</p>
 							<ul class="tags">
-								<li class="stage">Exploring</li>
-								<li><time datetime="2026-12-16">2026-12-16</time></li>
 								<li>MUI</li>
+								<li><time datetime="2026-12-16">2026-12-16</time></li>
 							</ul>
-							<div class="run" data-only="local">
-								<code>cd playground/data-table && pnpm dev</code>
-								<button class="copy" type="button" data-copy>Copy</button>
-							</div>
 						</div>
 					</article>
 				</li>
 
-				<li data-only="local">
+				<!-- Only on a dev server, where its command can be run. -->
+				<li data-only="localhost">
 					<section class="add" aria-labelledby="add-heading">
 						<h2 id="add-heading">Add a prototype</h2>
 						<ol>
@@ -524,6 +495,11 @@
 							<li>Give it an unused port with <code>strictPort</code>.</li>
 							<li>Copy the card in <code>playground/index.html</code>.</li>
 						</ol>
+						<p>The prototypes above all run from one project:</p>
+						<div class="run">
+							<code>cd playground/data-table && pnpm dev</code>
+							<button class="copy" type="button" data-copy>Copy</button>
+						</div>
 					</section>
 				</li>
 			</ul>
@@ -549,11 +525,9 @@
 					(response) => !hosted || response.ok,
 					() => false,
 				);
-				const [upLabel, downLabel] = hosted ? ["Live", "Unavailable"] : ["Running", "Stopped"];
 				const frame = card.querySelector("iframe");
 
 				card.dataset.state = up ? "up" : "down";
-				card.querySelector("[data-status]").textContent = up ? upLabel : downLabel;
 				if (up && !frame.getAttribute("src")) frame.src = url;
 				if (!up) frame.removeAttribute("src");
 			}

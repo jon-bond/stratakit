@@ -27,7 +27,20 @@ const count = (page: Page, text: string) =>
 /** The first prototype, which has the demo controls. */
 const prototype = (page: Page) => page.locator("section").first();
 
+/** Back to the status, date and priority, from the account search. */
+async function showFilterByTab(page: Page) {
+	const tab = dialog(page).getByRole("tab", { name: "Filter by" });
+	if (await tab.count()) await tab.click();
+}
+
+/** The Filter button's dialog has the account search on a tab of its own. */
+async function showAssigneeTab(page: Page) {
+	const tab = dialog(page).getByRole("tab", { name: "Assigned to" });
+	if (await tab.count()) await tab.click();
+}
+
 async function pickAccount(page: Page, text: string) {
+	await showAssigneeTab(page);
 	await dialog(page).getByRole("combobox", { name: "Account" }).fill(text);
 	await page.keyboard.press("Enter");
 }
@@ -59,6 +72,7 @@ test("the layouts show the same issues and chips", async ({ page }) => {
 	await button(page, "Filter").first().click();
 	await tick(page, "Open").click();
 	await pickAccount(page, "jane.doe");
+	await showFilterByTab(page);
 	await radio(page, "Last 30 days").click();
 	await closeList(page);
 

@@ -18,6 +18,9 @@ import type { CollectionFilters, FilterField } from "./useCollectionFilters.ts";
 import appStyles from "../App.module.css";
 import styles from "./filters.module.css";
 
+/** Whether a control takes focus as it appears. Off where something else should keep it. */
+export const FieldAutoFocusContext = React.createContext(true);
+
 interface FilterPopoverProps {
 	open: boolean;
 	anchorEl: Element | null;
@@ -25,6 +28,8 @@ interface FilterPopoverProps {
 	/** Runs once the popover is gone, after it has tried to restore focus. */
 	onClosed?: () => void;
 	align?: "left" | "right";
+	/** Whether the content runs to the edges, such as tabs. */
+	flush?: boolean;
 	/** The result count, repeated here for screen readers. */
 	countText: string;
 	children: React.ReactNode;
@@ -40,6 +45,7 @@ export function FilterPopover(props: FilterPopoverProps) {
 		onClose,
 		onClosed,
 		align = "left",
+		flush = false,
 		countText,
 		children,
 		"aria-label": ariaLabel,
@@ -64,12 +70,23 @@ export function FilterPopover(props: FilterPopoverProps) {
 		>
 			<PopoverCloseContext.Provider value={onClose}>
 				<PopoverCountContext.Provider value={setDraftText}>
-					<div className={styles.popover}>{children}</div>
+					<div
+						className={
+							flush
+								? `${styles.popover} ${styles.popoverFlush}`
+								: styles.popover
+						}
+					>
+						{children}
+					</div>
 				</PopoverCountContext.Provider>
 			</PopoverCloseContext.Provider>
 			{/* The page behind is hidden from screen readers while this is open, and
 			    so is the visible count. */}
-			<p role="status" className={appStyles.visuallyHidden}>
+			<p
+				role="status"
+				className={`${appStyles.visuallyHidden} ${styles.popoverStatus}`}
+			>
 				{draftText ?? countText}
 			</p>
 		</Popover>

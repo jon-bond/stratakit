@@ -12,28 +12,49 @@
 	background-color: var(--stratakit-color-bg-page-depth);
 }
 
-.topBar {
+/* Both bars span the window; their content lines up with the page. */
+.topBars {
 	display: grid;
-	justify-items: start;
-	gap: var(--stratakit-space-400);
-	max-inline-size: 100rem;
-	margin-inline: auto;
-	padding: var(--stratakit-space-400) clamp(1rem, 4vw, 2.5rem) 0;
 }
 
-.sectionNav {
-	display: flex;
-	flex-wrap: wrap;
-	gap: var(--stratakit-space-200);
+.barContent {
+	box-sizing: border-box;
+	inline-size: 100%;
+	max-inline-size: 100rem;
+	margin-inline: auto;
+	padding-inline: clamp(1rem, 4vw, 2.5rem);
+}
 
-	/* Every button gets a border here, so the current one needs something else. */
-	@media (forced-colors: active) {
-		[aria-current="page"] {
-			forced-color-adjust: none;
-			background-color: SelectedItem;
-			color: SelectedItemText;
-		}
+/* A shade darker than the page, to set the playground's own controls apart. */
+.appBar {
+	background-image: linear-gradient(
+		light-dark(rgb(0 0 0 / 0.04), rgb(0 0 0 / 0.3)),
+		light-dark(rgb(0 0 0 / 0.04), rgb(0 0 0 / 0.3))
+	);
+
+	> .barContent {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--stratakit-space-400);
+		padding-block: var(--stratakit-space-200);
 	}
+
+	@media (forced-colors: active) {
+		background-image: none;
+	}
+}
+
+/* Drawn inside the bar, so the selected tab's underline covers it and they read as one line. */
+.sectionNav {
+	min-inline-size: 0;
+	padding-block-start: var(--stratakit-space-300);
+	box-shadow: inset 0 -1px 0 var(--stratakit-color-border-neutral-muted);
+}
+
+/* StrataKit's fade leaves room for a scroll button, but MUI only adds them when the tabs overflow. */
+.sectionNavScroller:last-child {
+	mask-image: none;
 }
 
 .page {
@@ -42,6 +63,58 @@
 	padding: var(--stratakit-space-600) clamp(1rem, 4vw, 2.5rem);
 	padding-block-end: calc(var(--nav-size) + var(--stratakit-space-1000));
 	outline: none;
+}
+
+.pageNav {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--stratakit-space-400);
+	margin-block-start: calc(2 * var(--stratakit-space-800));
+	padding-block-start: var(--stratakit-space-800);
+	border-block-start: 1px solid var(--stratakit-color-border-neutral-muted);
+}
+
+.pageLink {
+	display: flex;
+	align-items: center;
+	gap: var(--stratakit-space-300);
+	padding: var(--stratakit-space-400);
+	color: var(--stratakit-color-text-neutral-primary);
+	font-size: var(--stratakit-font-size-subtitle-md);
+	font-weight: 500;
+	text-decoration: none;
+	background-color: var(--stratakit-color-bg-page-base);
+	border: 1px solid var(--stratakit-color-border-neutral-muted);
+	border-radius: var(--stratakit-radius-md);
+
+	@media (any-hover: hover) {
+		&:hover {
+			border-color: var(--stratakit-color-border-neutral-base);
+		}
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--stratakit-color-border-accent-strong);
+		outline-offset: 1px;
+	}
+}
+
+/* Stays on the end side, even when it's the only link. */
+.pageLinkNext {
+	grid-column: 2;
+	justify-content: end;
+	text-align: end;
+}
+
+.pageLinkText {
+	display: grid;
+	gap: var(--stratakit-space-50);
+}
+
+.pageLinkHint {
+	color: var(--stratakit-color-text-neutral-secondary);
+	font-size: var(--stratakit-font-size-caption-lg);
+	font-weight: 400;
 }
 
 .nav {

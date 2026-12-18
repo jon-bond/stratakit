@@ -10,13 +10,19 @@ import Chip from "@mui/material/Chip";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import IconButton from "@mui/material/IconButton";
 import InputAdornment from "@mui/material/InputAdornment";
+import Tab from "@mui/material/Tab";
+import Tabs from "@mui/material/Tabs";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { svgDismiss } from "@stratakit/icons/dismiss";
 import { svgFilter } from "@stratakit/icons/filter";
 import { svgSearch } from "@stratakit/icons/search";
 import { Icon } from "@stratakit/mui";
-import { FieldChecklist, FilterPopover } from "./FilterPopover.tsx";
+import {
+	FieldAutoFocusContext,
+	FieldChecklist,
+	FilterPopover,
+} from "./FilterPopover.tsx";
 import { describeValues, getChosen } from "./useCollectionFilters.ts";
 import { findShortcut, useFindShortcut } from "./useFindShortcut.ts";
 
@@ -122,16 +128,47 @@ interface FilterButtonProps<T> {
 	countText: string;
 	/** Draws one field's control. Without it, a field is a checklist. */
 	renderField?: (field: FilterField<T>) => React.ReactNode;
-	/** Draws every field's controls at once, in place of `renderField`. */
-	renderFields?: (fields: FilterField<T>[]) => React.ReactNode;
+	/**
+	 * Wraps every field's controls at once, such as in one draft. `layout` lays
+	 * out the controls that `renderField` draws, in tabs when there are any.
+	 */
+	renderFields?: (
+		fields: FilterField<T>[],
+		layout: (
+			renderField: (field: FilterField<T>) => React.ReactNode,
+		) => React.ReactNode,
+	) => React.ReactNode;
+	/** Groups the fields in tabs. Without it, the fields are in one column. */
+	tabs?: FilterTab[];
 }
 
 export function FilterButton<T>(props: FilterButtonProps<T>) {
-	const { ref, noun, filters, countText, renderField, renderFields } = props;
+	const { ref, noun, filters, countText, renderField, renderFields, tabs } =
+		props;
 	const [anchorEl, setAnchorEl] = React.useState<Element | null>(null);
 	const headingId = React.useId();
 	// Fields, not ticks, so the number matches the chips.
 	const count = Object.keys(filters.conditions).length;
+
+	const layout = (render: (field: FilterField<T>) => React.ReactNode) =>
+		tabs ? (
+			<FilterTabs tabs={tabs} fields={filters.fields} renderField={render} />
+		) : (
+			filters.fields.map((field) => (
+				<React.Fragment key={field.id}>{render(field)}</React.Fragment>
+			))
+		);
+	const heading = (
+		<Typography
+			id={headingId}
+			variant="subtitle-md"
+			render={<h2 />}
+			className={tabs ? appStyles.visuallyHidden : appStyles.heading}
+		>
+			Filter {noun}
+		</Typography>
+	);
+
 	return (
 		<>
 			<Button
@@ -150,29 +187,27 @@ export function FilterButton<T>(props: FilterButtonProps<T>) {
 				align="right"
 				countText={countText}
 				aria-labelledby={headingId}
+				flush={Boolean(tabs)}
 			>
-				<div>
-					<Typography
-						id={headingId}
-						variant="subtitle-md"
-						render={<h2 />}
-						className={appStyles.heading}
-					>
-						Filter {noun}
-					</Typography>
-					<Typography color="textSecondary">
-						Any value within a field, all fields together.
-					</Typography>
-				</div>
+				{/* The tabs say enough, so the heading only names the dialog. */}
+				{tabs ? (
+					heading
+				) : (
+					<div>
+						{heading}
+						<Typography color="textSecondary">
+							Any value within a field, all fields together.
+						</Typography>
+					</div>
+				)}
 				{renderFields
-					? renderFields(filters.fields)
-					: filters.fields.map((field) => (
-							<React.Fragment key={field.id}>
-								{renderField?.(field) ?? (
+					? renderFields(filters.fields, layout)
+					: layout(
+							(field) =>
+								renderField?.(field) ?? (
 									<FieldChecklist field={field} filters={filters} />
-								)}
-							</React.Fragment>
-						))}
+								),
+						)}
 				{count > 0 && (
 					<Button
 						variant="text"
@@ -187,6 +222,70 @@ export function FilterButton<T>(props: FilterButtonProps<T>) {
 				)}
 			</FilterPopover>
 		</>
+	);
+}
+
+export interface FilterTab {
+	/** The tab's name. */
+	label: string;
+	/** Leads the tab's panel, saying what its fields do. */
+	title: string;
+	fieldIds: string[];
+}
+
+interface FilterTabsProps<T> {
+	tabs: FilterTab[];
+	fields: FilterField<T>[];
+	renderField: (field: FilterField<T>) => React.ReactNode;
+}
+
+/** A tab for each group of fields, which sit side by side in its panel. */
+function FilterTabs<T>(props: FilterTabsProps<T>) {
+	const { tabs, fields, renderField } = props;
+	const [selected, setSelected] = React.useState(0);
+	const baseId = React.useId();
+	const tab = tabs[selected];
+	const tabFields = fields.filter((field) => tab.fieldIds.includes(field.id));
+	return (
+		<div className={styles.filterTabs}>
+			<Tabs
+				size="small"
+				value={selected}
+				onChange={(_, value: number) => setSelected(value)}
+				className={styles.filterTabList}
+			>
+				{tabs.map(({ label }, index) => (
+					<Tab
+						key={label}
+						label={label}
+						id={`${baseId}-tab${index}`}
+						aria-controls={`${baseId}-panel`}
+					/>
+				))}
+			</Tabs>
+			<div
+				role="tabpanel"
+				id={`${baseId}-panel`}
+				aria-labelledby={`${baseId}-tab${selected}`}
+				className={styles.filterTabPanel}
+			>
+				<Typography render={<p />}>{tab.title}</Typography>
+				{/* Arrow keys move between the tabs, so a control mustn't take focus from them. */}
+				<FieldAutoFocusContext.Provider value={false}>
+					<div
+						className={
+							tabFields.length > 1 ? styles.filterColumns : styles.filterSingle
+						}
+					>
+						{tabFields.map((field) => (
+							<React.Fragment key={field.id}>
+								{renderField(field)}
+							</React.Fragment>
+						))}
+					</div>
+				</FieldAutoFocusContext.Provider>
+			</div>
+		</div>
 	);
 }
 

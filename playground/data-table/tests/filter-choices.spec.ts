@@ -73,19 +73,28 @@ test("the last table has every A choice and all seven columns", async ({
 		/^High priority/,
 	]);
 	await count(together, "30 of 30 issues");
-	// Search and Filter sit at the right, beside the Issues title.
-	const title = await together
-		.getByRole("heading", { name: "Issues" })
-		.boundingBox();
-	const search = await together
-		.getByRole("searchbox", { name: "Search ID or title" })
-		.boundingBox();
-	const filter = await together
-		.getByRole("button", { name: /^Filter/ })
-		.first()
-		.boundingBox();
-	const table = await together.getByRole("table").boundingBox();
-	expect(search?.x).toBeGreaterThan((title?.x ?? 0) + (title?.width ?? 0));
+	// Search starts the line; the count and Filter end it. The count says
+	// "issues", so the Issues title is only for screen readers.
+	await expect(together.getByRole("heading", { name: "Issues" })).toHaveClass(
+		/visuallyHidden/,
+	);
+	const [search, countBox, filter, table] = await Promise.all([
+		together
+			.getByRole("searchbox", { name: "Search ID or title" })
+			.boundingBox(),
+		together.getByRole("status").first().boundingBox(),
+		together
+			.getByRole("button", { name: /^Filter/ })
+			.first()
+			.boundingBox(),
+		together.getByRole("table").boundingBox(),
+	]);
+	// The input starts after the field's search icon.
+	expect((search?.x ?? 0) - (table?.x ?? 0)).toBeLessThan(40);
+	expect(countBox?.x).toBeGreaterThan((search?.x ?? 0) + (search?.width ?? 0));
+	expect(filter?.x).toBeGreaterThan(
+		(countBox?.x ?? 0) + (countBox?.width ?? 0),
+	);
 	expect(
 		Math.abs(
 			(filter?.x ?? 0) +
@@ -119,7 +128,20 @@ test("the page fits 320px", async ({ page }) => {
 });
 
 /** In the open Filter popover: searches for an account, then presses Enter. */
+/** Back to the status, date and priority, from the account search. */
+async function showFilterByTab(page: Page) {
+	const tab = dialog(page).getByRole("tab", { name: "Filter by" });
+	if (await tab.count()) await tab.click();
+}
+
+/** The Filter button's dialog has the account search on a tab of its own. */
+async function showAssigneeTab(page: Page) {
+	const tab = dialog(page).getByRole("tab", { name: "Assigned to" });
+	if (await tab.count()) await tab.click();
+}
+
 async function pickAccount(page: Page, text: string) {
+	await showAssigneeTab(page);
 	await dialog(page).getByRole("combobox", { name: "Account" }).fill(text);
 	await page.keyboard.press("Enter");
 }
@@ -187,6 +209,8 @@ test.describe("3. How people find an assignee", () => {
 		await page.keyboard.press("Enter");
 		await dialog(page).getByRole("checkbox", { name: "Open" }).focus();
 		await page.keyboard.press("Space");
+		await dialog(page).getByRole("tab", { name: "Assigned to" }).focus();
+		await page.keyboard.press("Enter");
 		const list = dialog(page).getByRole("group", { name: "Assigned to" });
 		// The whole list is there, and each name has its login.
 		await expect(list.getByRole("checkbox").nth(1000)).toBeAttached();
@@ -226,6 +250,8 @@ test.describe("4. When changes take effect", () => {
 		await dialog(page).getByRole("checkbox", { name: "Open" }).focus();
 		await page.keyboard.press("Space");
 		await pickAccount(page, "jane.doe");
+		// The draft keeps both, across the tabs.
+		await showFilterByTab(page);
 		await expect(
 			dialog(page).getByRole("checkbox", { name: "Open" }),
 		).toBeChecked();
@@ -472,28 +498,28 @@ test.describe("11. How tall the table is", () => {
 		scope.getByRole("group", { name: "Issues", exact: true });
 
 	test("A on a short window stops at 80% of its height", async ({ page }) => {
-		await page.setViewportSize({ width: 1280, height: 600 });
-		const box = scroller(example(page, /^A\. Stop at 15 rows/));
+		await page.setViewportSize({ width: 1280, height: 400 });
+		const box = scroller(example(page, /^A\. Stop at 10 rows/));
 		await expect(box).toBeVisible();
 		const height = await box.evaluate((el) => el.clientHeight);
-		expect(height).toBeLessThanOrEqual(480);
-		expect(height).toBeGreaterThan(400);
+		expect(height).toBeLessThanOrEqual(320);
+		expect(height).toBeGreaterThan(260);
 	});
 
-	test("A stops at 15 rows, scrolls inside, and keeps the headers in sight", async ({
+	test("A stops at 10 rows, scrolls inside, and keeps the headers in sight", async ({
 		page,
 	}) => {
-		// Tall enough that 15 rows fit in 80% of the window.
+		// Tall enough that 10 rows fit in 80% of the window.
 		await page.setViewportSize({ width: 1280, height: 2000 });
-		const a = example(page, /^A\. Stop at 15 rows/);
+		const a = example(page, /^A\. Stop at 10 rows/);
 		const box = scroller(a);
 		await expect(box).toBeVisible();
 		const rows = box.locator("tbody tr");
-		const [boxBottom, row15Bottom] = await Promise.all([
+		const [boxBottom, row10Bottom] = await Promise.all([
 			box.evaluate((el) => el.getBoundingClientRect().bottom),
-			rows.nth(14).evaluate((el) => el.getBoundingClientRect().bottom),
+			rows.nth(9).evaluate((el) => el.getBoundingClientRect().bottom),
 		]);
-		expect(Math.abs(boxBottom - row15Bottom)).toBeLessThan(2);
+		expect(Math.abs(boxBottom - row10Bottom)).toBeLessThan(2);
 
 		// By keyboard: the box takes focus, and End scrolls it to the last row.
 		await box.focus();
@@ -516,7 +542,7 @@ test.describe("11. How tall the table is", () => {
 	test("A grows again when the Jane Doe task leaves 4 rows", async ({
 		page,
 	}) => {
-		const a = example(page, /^A\. Stop at 15 rows/);
+		const a = example(page, /^A\. Stop at 10 rows/);
 		await a.getByRole("button", { name: "Filter", exact: true }).click();
 		await dialog(page).getByRole("checkbox", { name: "Open" }).click();
 		await pickAccount(page, "jane.doe");
@@ -597,6 +623,8 @@ test.describe("1. Where people start filtering", () => {
 		await page.keyboard.press("Enter");
 		await dialog(page).getByRole("checkbox", { name: "Open" }).focus();
 		await page.keyboard.press("Space");
+		await dialog(page).getByRole("tab", { name: "Assigned to" }).focus();
+		await page.keyboard.press("Enter");
 		await dialog(page).getByRole("combobox", { name: "Account" }).focus();
 		await page.keyboard.type("jane.doe", { delay: 30 });
 		await page.keyboard.press("Enter");

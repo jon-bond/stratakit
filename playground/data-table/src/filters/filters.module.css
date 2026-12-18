@@ -95,6 +95,25 @@
 	flex: 0 1 auto;
 }
 
+/* Search at the start; the title, count and Filter together at the end. */
+.barSearchStart {
+	column-gap: var(--stratakit-space-400);
+
+	> .titleLine {
+		flex: 0 1 auto;
+		margin-inline-start: auto;
+	}
+
+	/* Keeps the heading first for screen readers. Focus order still runs search, then Filter. */
+	> .tools {
+		display: contents;
+	}
+
+	.search {
+		order: -1;
+	}
+}
+
 .search {
 	/* A width, not a flex basis, so the tools' natural width includes all of it. */
 	inline-size: 15rem;
@@ -132,6 +151,67 @@
 	min-inline-size: 11rem;
 	max-inline-size: 18rem;
 	padding: var(--stratakit-space-400);
+}
+
+/* At the bottom it would hang 1px past the content, and add a scroll bar. */
+.popoverStatus {
+	inset-block-start: 0;
+}
+
+/* Tabs run to the edges; everything else keeps the panel's inset. */
+.popoverFlush {
+	--_inset: 18px;
+
+	min-inline-size: 0;
+	max-inline-size: calc(100vw - 2rem);
+	padding: 0 0 var(--_inset);
+
+	> :not(.filterTabs) {
+		margin-inline: var(--_inset);
+	}
+}
+
+.filterTabList {
+	padding-block-start: var(--stratakit-space-200);
+	padding-inline: var(--stratakit-space-200);
+	box-shadow: inset 0 -1px 0 var(--stratakit-color-border-neutral-muted);
+}
+
+.filterTabPanel {
+	display: grid;
+	gap: var(--stratakit-space-200);
+	padding: var(--_inset) var(--_inset) 0;
+}
+
+/* Side by side while they fit, each at least as wide as the design's columns. */
+.filterColumns {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--stratakit-space-400) var(--stratakit-space-600);
+
+	> * {
+		min-inline-size: 130px;
+	}
+
+	/* Stacked, like the checklist beside them. */
+	[role="radiogroup"] {
+		flex-direction: column;
+	}
+
+	legend {
+		padding-block-end: var(--stratakit-space-100);
+		color: var(--stratakit-color-text-neutral-secondary);
+	}
+}
+
+/* The title above names the one field, so its legend is for screen readers only. */
+.filterSingle > fieldset > legend {
+	position: absolute;
+	inline-size: 1px;
+	block-size: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
 }
 
 .start {
