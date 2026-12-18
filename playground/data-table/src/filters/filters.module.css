@@ -120,6 +120,60 @@
 	max-inline-size: 100%;
 }
 
+/* The bar in the app shell's header ---------------------------------------- */
+
+.shellHeaderStart {
+	flex: 0 0 auto;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--stratakit-space-100) var(--stratakit-space-300);
+}
+
+/* Takes the spare room, so the search grows into it from its button. */
+.searchSlot {
+	flex: 1 1 0;
+	display: flex;
+	justify-content: flex-end;
+	min-inline-size: 0;
+	/* Added to the header's gap, so the open search stands apart from the names. */
+	margin-inline-start: var(--stratakit-space-600);
+}
+
+.searchExpand {
+	inline-size: 100%;
+	animation: search-open 200ms cubic-bezier(0.215, 0.61, 0.355, 1);
+
+	.search {
+		inline-size: 100%;
+	}
+}
+
+.searchCollapse {
+	animation: search-close 150ms cubic-bezier(0.55, 0.055, 0.675, 0.19) forwards;
+}
+
+/* Starts and ends the size of the search button, so it seems to grow from it. */
+@keyframes search-open {
+	from {
+		inline-size: 2rem;
+		opacity: 0;
+	}
+}
+
+@keyframes search-close {
+	to {
+		inline-size: 2rem;
+		opacity: 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.searchExpand {
+		animation: none;
+	}
+}
+
 /* No keyboard, no use for a key. */
 @media (hover: none) {
 	.shortcut {

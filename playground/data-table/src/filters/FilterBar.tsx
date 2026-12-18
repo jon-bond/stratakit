@@ -24,7 +24,12 @@ import {
 	FilterPopover,
 } from "./FilterPopover.tsx";
 import { describeValues, getChosen } from "./useCollectionFilters.ts";
-import { findShortcut, useFindShortcut } from "./useFindShortcut.ts";
+import {
+	findShortcut,
+	isPageCovered,
+	isShortcut,
+	useFindShortcut,
+} from "./useFindShortcut.ts";
 
 import type { CollectionFilters, FilterField } from "./useCollectionFilters.ts";
 
@@ -37,10 +42,12 @@ interface SearchFieldProps {
 	onChange: (value: string) => void;
 	/** Whether ⌘F or Ctrl+F comes here. At most one field on a page. */
 	shortcut: boolean;
+	/** Only for a field that appears because someone asked for it. */
+	autoFocus?: boolean;
 }
 
 export function SearchField(props: SearchFieldProps) {
-	const { label, value, onChange, shortcut } = props;
+	const { label, value, onChange, shortcut, autoFocus } = props;
 	const inputRef = React.useRef<HTMLInputElement>(null);
 	useFindShortcut(inputRef, shortcut);
 
@@ -50,6 +57,7 @@ export function SearchField(props: SearchFieldProps) {
 			label={<span className={appStyles.visuallyHidden}>{label}</span>}
 			placeholder={`${label}…`}
 			type="search"
+			autoFocus={autoFocus}
 			value={value}
 			onChange={(event) => onChange(event.target.value)}
 			inputRef={inputRef}
@@ -88,6 +96,95 @@ export function SearchField(props: SearchFieldProps) {
 				},
 			}}
 		/>
+	);
+}
+
+type SearchState = "closed" | "open" | "closing";
+
+const reducesMotion = () =>
+	window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/**
+ * A search button, like the Filter button, that grows into the search field.
+ * The field shrinks back to the button when it is left empty.
+ */
+export function CollapsibleSearch(props: SearchFieldProps) {
+	const { label, value, onChange, shortcut } = props;
+	const [state, setState] = React.useState<SearchState>(
+		value ? "open" : "closed",
+	);
+	const buttonRef = React.useRef<HTMLButtonElement>(null);
+	const returnFocus = React.useRef(false);
+
+	const open = () => setState("open");
+	const close = (opts: { focusButton: boolean }) => {
+		returnFocus.current = opts.focusButton;
+		// With no animation, there is no animationend to wait for.
+		setState(reducesMotion() ? "closed" : "closing");
+	};
+
+	React.useEffect(() => {
+		if (state !== "closed" || !returnFocus.current) return;
+		returnFocus.current = false;
+		buttonRef.current?.focus();
+	}, [state]);
+
+	// The field isn't there to take ⌘F or Ctrl+F, so the button opens it.
+	React.useEffect(() => {
+		if (!shortcut || state === "open") return;
+		const handleKeyDown = (event: KeyboardEvent) => {
+			if (!isShortcut(event, "F") || isPageCovered()) return;
+			event.preventDefault();
+			setState("open");
+		};
+		window.addEventListener("keydown", handleKeyDown);
+		return () => window.removeEventListener("keydown", handleKeyDown);
+	}, [shortcut, state]);
+
+	if (state === "closed") {
+		return (
+			<IconButton
+				ref={buttonRef}
+				label={label}
+				aria-keyshortcuts={shortcut ? findShortcut.aria : undefined}
+				onClick={open}
+			>
+				<Icon href={svgSearch} />
+			</IconButton>
+		);
+	}
+
+	return (
+		<div
+			className={
+				state === "closing"
+					? `${styles.searchExpand} ${styles.searchCollapse}`
+					: styles.searchExpand
+			}
+			onAnimationEnd={(event) => {
+				if (event.target === event.currentTarget && state === "closing")
+					setState("closed");
+			}}
+			onBlur={(event) => {
+				if (state !== "open" || value) return;
+				if (event.currentTarget.contains(event.relatedTarget)) return;
+				close({ focusButton: false });
+			}}
+			onKeyDown={(event) => {
+				if (event.key !== "Escape") return;
+				event.preventDefault();
+				if (value) onChange("");
+				else close({ focusButton: true });
+			}}
+		>
+			<SearchField
+				label={label}
+				value={value}
+				onChange={onChange}
+				shortcut={shortcut}
+				autoFocus
+			/>
+		</div>
 	);
 }
 
@@ -140,11 +237,21 @@ interface FilterButtonProps<T> {
 	) => React.ReactNode;
 	/** Groups the fields in tabs. Without it, the fields are in one column. */
 	tabs?: FilterTab[];
+	/** Icon only, like the Sort button in a table's header. */
+	iconOnly?: boolean;
 }
 
 export function FilterButton<T>(props: FilterButtonProps<T>) {
-	const { ref, noun, filters, countText, renderField, renderFields, tabs } =
-		props;
+	const {
+		ref,
+		noun,
+		filters,
+		countText,
+		renderField,
+		renderFields,
+		tabs,
+		iconOnly = false,
+	} = props;
 	const [anchorEl, setAnchorEl] = React.useState<Element | null>(null);
 	const headingId = React.useId();
 	// Fields, not ticks, so the number matches the chips.
@@ -169,17 +276,31 @@ export function FilterButton<T>(props: FilterButtonProps<T>) {
 		</Typography>
 	);
 
+	const label = count ? `Filter (${count})` : "Filter";
+	const buttonProps = {
+		ref,
+		"aria-haspopup": "dialog",
+		"aria-expanded": Boolean(anchorEl),
+		onClick: (event: React.MouseEvent<HTMLButtonElement>) =>
+			setAnchorEl(event.currentTarget),
+	} as const;
+
 	return (
 		<>
-			<Button
-				ref={ref}
-				startIcon={<Icon href={svgFilter} />}
-				aria-haspopup="dialog"
-				aria-expanded={Boolean(anchorEl)}
-				onClick={(event) => setAnchorEl(event.currentTarget)}
-			>
-				{count ? `Filter (${count})` : "Filter"}
-			</Button>
+			{iconOnly ? (
+				// The colour shows filters are on, and the chips and label say how many.
+				<IconButton
+					{...buttonProps}
+					label={label}
+					color={count ? "primary" : undefined}
+				>
+					<Icon href={svgFilter} />
+				</IconButton>
+			) : (
+				<Button {...buttonProps} startIcon={<Icon href={svgFilter} />}>
+					{label}
+				</Button>
+			)}
 			<FilterPopover
 				open={Boolean(anchorEl)}
 				anchorEl={anchorEl}

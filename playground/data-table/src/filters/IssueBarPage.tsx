@@ -110,22 +110,24 @@ function IssueBarPrototype() {
 			</div>
 
 			<div className={styles.shell}>
-				<div className={styles.shellHeader}>
-					<Typography className={appStyles.heading}>Issue tracker</Typography>
-					<Divider
-						orientation="vertical"
-						role="presentation"
-						className={styles.shellDivider}
-					/>
-					<Typography color="textSecondary">Riverside project</Typography>
-				</div>
-				<div className={styles.shellBody}>
-					<IssueResults
-						filters={filters}
-						hiddenColumns={hiddenColumns}
-						shortcut
-					/>
-				</div>
+				<IssueResults
+					filters={filters}
+					hiddenColumns={hiddenColumns}
+					appHeader={
+						<>
+							<Typography className={appStyles.heading}>
+								Riverside project
+							</Typography>
+							<Divider
+								orientation="vertical"
+								role="presentation"
+								className={styles.shellDivider}
+							/>
+							<Typography color="textSecondary">Issue tracker</Typography>
+						</>
+					}
+					shortcut
+				/>
 			</div>
 		</section>
 	);
