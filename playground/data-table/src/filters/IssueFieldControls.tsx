@@ -128,6 +128,11 @@ function AssigneeFilter(props: IssueFieldControlProps) {
 				getOptionLabel={describeAccount}
 				isOptionEqualToValue={(a, b) => a.id === b.id}
 				noOptionsText="No accounts found"
+				slotProps={{
+					// StrataKit puts the list inside the popover, which would cut it off.
+					// Fixed, it is placed against the window instead.
+					popper: { popperOptions: { strategy: "fixed" } },
+				}}
 				renderOption={(optionProps, account) => {
 					const { key, ...rest } = optionProps as typeof optionProps & {
 						key: string;

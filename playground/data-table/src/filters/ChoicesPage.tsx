@@ -4,7 +4,9 @@
  *--------------------------------------------------------------------------------------------*/
 import * as React from "react";
 import Checkbox from "@mui/material/Checkbox";
+import Divider from "@mui/material/Divider";
 import FormControlLabel from "@mui/material/FormControlLabel";
+import Typography from "@mui/material/Typography";
 import { Option, Options, PageHeader, Question } from "../pages.tsx";
 import { IssueResults, useIssueFilters } from "./IssueResults.tsx";
 import { accounts } from "./issues.ts";
@@ -12,6 +14,9 @@ import { accounts } from "./issues.ts";
 import type { IssueColumnId } from "./IssueTable.tsx";
 import type { IssueVariants } from "./issueVariants.ts";
 import type { Conditions } from "./useCollectionFilters.ts";
+
+import appStyles from "../App.module.css";
+import styles from "./filters.module.css";
 
 const taskColumns: IssueColumnId[] = [
 	"opened",
@@ -400,7 +405,26 @@ export function FilterChoicesPage() {
 			>
 				<Options stacked>
 					<Option title="Every A choice" current>
-						{(id) => <Example labelledBy={id} hiddenColumns={[]} />}
+						{(id) => (
+							<div className={styles.shell}>
+								<div className={styles.shellHeader}>
+									<Typography className={appStyles.heading}>
+										Issue tracker
+									</Typography>
+									<Divider
+										orientation="vertical"
+										role="presentation"
+										className={styles.shellDivider}
+									/>
+									<Typography color="textSecondary">
+										Riverside project
+									</Typography>
+								</div>
+								<div className={styles.shellBody}>
+									<Example labelledBy={id} hiddenColumns={[]} />
+								</div>
+							</div>
+						)}
 					</Option>
 				</Options>
 			</Question>
