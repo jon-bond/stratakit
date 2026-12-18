@@ -76,29 +76,33 @@ export function PlaceTree(props: PlaceTreeProps) {
 
 	return (
 		<div className={styles.tree}>
-			{collapsible ? (
-				<Button
-					variant="text"
-					id={titleId}
-					aria-expanded={isShown}
-					aria-controls={isShown ? listId : undefined}
-					startIcon={<Icon href={isShown ? svgChevronDown : svgChevronRight} />}
-					ref={toggleRef}
-					onClick={() => onExpandedChange(!expanded)}
-					className={styles.treeToggle}
-				>
-					Places: {current.scope}
-				</Button>
-			) : (
-				<Typography
-					id={titleId}
-					variant="subtitle-md"
-					render={<h2 />}
-					className={appStyles.heading}
-				>
-					Places
-				</Typography>
-			)}
+			<div className={styles.sectionBar}>
+				{collapsible ? (
+					<Button
+						variant="text"
+						id={titleId}
+						aria-expanded={isShown}
+						aria-controls={isShown ? listId : undefined}
+						startIcon={
+							<Icon href={isShown ? svgChevronDown : svgChevronRight} />
+						}
+						ref={toggleRef}
+						onClick={() => onExpandedChange(!expanded)}
+						className={styles.treeToggle}
+					>
+						Places: {current.scope}
+					</Button>
+				) : (
+					<Typography
+						id={titleId}
+						variant="subtitle-md"
+						render={<h2 />}
+						className={appStyles.heading}
+					>
+						Places
+					</Typography>
+				)}
+			</div>
 			<SettledStatus>{countText}</SettledStatus>
 
 			{isShown && (

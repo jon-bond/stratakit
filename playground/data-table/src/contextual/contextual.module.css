@@ -59,6 +59,22 @@
 	}
 }
 
+/*
+ * Each section starts with a bar for its title, edge to edge with a line under
+ * it. The two are the same height, so the line reads as one across the app.
+ */
+.sectionBar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	/* Room for the tallest control in either bar. */
+	min-block-size: 3.5rem;
+	margin-block-start: calc(-1 * var(--stratakit-space-400));
+	margin-inline: calc(-1 * var(--stratakit-space-400));
+	padding: var(--stratakit-space-200) var(--stratakit-space-400);
+	border-block-end: 1px solid var(--stratakit-color-border-neutral-muted);
+}
+
 /* Drawn, not a border: forced colours would show a transparent border too. */
 .section:where([data-active="true"])::before {
 	content: "";
@@ -70,20 +86,36 @@
 
 /* Field -------------------------------------------------------------------- */
 
+/* One control: the picker and the field share the edge between them. */
 .field {
 	display: flex;
-	align-items: center;
-	gap: var(--stratakit-space-200);
+	/* The field keeps a little room above for its hidden label. */
+	align-items: end;
 	min-inline-size: 0;
 }
 
 .picker {
 	flex: none;
+	border-start-end-radius: 0;
+	border-end-end-radius: 0;
 }
 
 .query {
 	flex: 1;
 	min-inline-size: 0;
+	margin-inline-start: -1px;
+}
+
+.query :where([class~="MuiInputBase-root"]) {
+	border-start-start-radius: 0;
+	border-end-start-radius: 0;
+}
+
+/* Whichever has focus is on top, so the shared edge doesn't cut its ring. */
+.picker:where(:focus-visible),
+.query:where(:focus-within) {
+	position: relative;
+	z-index: 1;
 }
 
 .pickerOption {
@@ -117,19 +149,19 @@
 	text-align: start;
 }
 
+/* The rows reach both edges of the section. Their text stays in line with the title. */
 .treeList {
+	margin-inline: calc(-1 * var(--stratakit-space-400));
 	padding: 0;
 }
 
 .place[data-row] {
 	display: flex;
-	align-items: baseline;
+	align-items: center;
 	gap: var(--stratakit-space-200);
-	padding-inline-start: calc(
-		var(--stratakit-space-200) +
-		var(--depth) *
-		var(--stratakit-space-400)
-	);
+	padding-inline: calc(var(--stratakit-space-400) + var(--depth) * var(--stratakit-space-400))
+		var(--stratakit-space-400);
+	border-radius: 0;
 }
 
 .placeName {
@@ -155,6 +187,8 @@
 .sort {
 	inline-size: 11rem;
 	max-inline-size: 100%;
+	/* Its label is hidden, and the gap kept for it pushed the control down. */
+	row-gap: 0;
 }
 
 /* The popover's gap is for whole fields. Inside one, the parts sit closer. */
@@ -216,6 +250,12 @@
 	background-color: var(--stratakit-color-bg-page-depth);
 	border-inline-start: 2px solid var(--stratakit-color-border-accent-base);
 	border-radius: var(--stratakit-radius-sm);
+}
+
+/* Room for the bullets, which otherwise hang over the note's edge. */
+.previewNote :where(ul) {
+	margin: 0;
+	padding-inline-start: var(--stratakit-space-400);
 }
 
 .group {

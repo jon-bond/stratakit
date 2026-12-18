@@ -113,7 +113,7 @@ export function ContextResults(props: ContextResultsProps) {
 
 	return (
 		<div className={filterStyles.results}>
-			<div className={filterStyles.bar}>
+			<div className={`${filterStyles.bar} ${styles.sectionBar}`}>
 				<div className={filterStyles.titleLine}>
 					<Typography
 						ref={titleRef}
