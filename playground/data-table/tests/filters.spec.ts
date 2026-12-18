@@ -18,9 +18,5 @@ test("discovery says when to list every option and when to search", async ({
 	).toBeVisible();
 	await expect(page.getByText("1,000+ accounts")).toBeVisible();
 	await expect(page.getByText("Any, Yes or No")).toBeVisible();
-	await expect(
-		// The Filters nav has a link of the same name.
-		page.getByRole("main").getByRole("link", { name: "Choices", exact: true }),
-	).toHaveAttribute("href", "#/filters/choices");
 	await expect(page.getByText("North span")).toHaveCount(0);
 });

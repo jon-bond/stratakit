@@ -21,6 +21,12 @@ const chip = (page: Page, name: string) =>
 		.getByRole("button", { name, exact: true });
 const search = (page: Page) =>
 	page.getByRole("searchbox", { name: "Search ID or title" });
+/** The search is a button until it is opened, and stays open while it has text. */
+async function fillSearch(page: Page, text: string) {
+	const opener = button(page, "Search ID or title");
+	if (await opener.isVisible()) await opener.click();
+	await search(page).fill(text);
+}
 const accountBox = (page: Page) =>
 	dialog(page).getByRole("combobox", { name: "Account" });
 const count = (page: Page, text: string) =>
@@ -191,7 +197,7 @@ test.describe("the Jane Doe task", () => {
 	});
 
 	test("searching accounts leaves the issue search alone", async ({ page }) => {
-		await search(page).fill("export");
+		await fillSearch(page, "export");
 		await count(page, "2 of 30 issues");
 		await button(page, "Filter assigned to").click();
 		await accountBox(page).fill("jane");
@@ -201,7 +207,7 @@ test.describe("the Jane Doe task", () => {
 		await expect(search(page)).toHaveValue("export");
 		await count(page, "2 of 30 issues");
 		// And the issue search never looks at logins.
-		await search(page).fill("jane.doe");
+		await fillSearch(page, "jane.doe");
 		await count(page, "0 of 30 issues");
 	});
 });
@@ -259,7 +265,7 @@ test("each condition can be removed on its own", async ({ page }) => {
 test("Clear filters empties the chips and keeps the search", async ({
 	page,
 }) => {
-	await search(page).fill("export");
+	await fillSearch(page, "export");
 	await button(page, "Filter").click();
 	await tick(page, "Open").click();
 	await pickAccount(page, "jdoe");
@@ -286,7 +292,7 @@ test("empty results keep the headers and offer a way back", async ({
 	await button(page, "Clear filters").last().click();
 	await count(page, all);
 
-	await search(page).fill("zzz");
+	await fillSearch(page, "zzz");
 	await count(page, "0 of 30 issues");
 	await expect(page.getByText("No issues match this search.")).toBeVisible();
 	await button(page, "Clear search").last().click();
@@ -384,11 +390,11 @@ test("a hidden column keeps its filter and chip", async ({ page }) => {
 });
 
 test("IDs match from the start", async ({ page }) => {
-	await search(page).fill("i-10");
+	await fillSearch(page, "i-10");
 	await count(page, "9 of 30 issues");
-	await search(page).fill("i-101");
+	await fillSearch(page, "i-101");
 	await count(page, "1 of 30 issues");
-	await search(page).fill("101");
+	await fillSearch(page, "101");
 	await count(page, "0 of 30 issues");
 	await button(page.getByRole("main"), "Clear search").last().click();
 	await count(page, all);
@@ -474,7 +480,8 @@ for (const mode of ["light", "dark", "forced"] as const) {
 
 		await expect(dialog(page)).toHaveCount(0);
 		await page.waitForTimeout(400); // Lets the popover finish fading out.
-		await search(page).fill("nothing");
+		await fillSearch(page, "nothing");
+		await page.waitForTimeout(400); // Lets the search finish growing.
 		await check("empty");
 	});
 }
