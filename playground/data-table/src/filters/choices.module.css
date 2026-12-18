@@ -1,0 +1,24 @@
+/*---------------------------------------------------------------------------------------------
+ * Copyright (c) Bentley Systems, Incorporated. All rights reserved.
+ * See LICENSE.md in the project root for license terms and full copyright notice.
+ *--------------------------------------------------------------------------------------------*/
+
+/* The B choice for finding an assignee: every account, scrolled. */
+.accountList {
+	display: grid;
+	max-block-size: 12rem;
+	overflow-y: auto;
+	border: 1px solid var(--stratakit-color-border-neutral-muted);
+	border-radius: var(--stratakit-radius-md);
+	padding-inline: var(--stratakit-space-200);
+}
+
+.accountList > :where(label) {
+	margin: 0;
+}
+
+.apply {
+	display: grid;
+	gap: var(--stratakit-space-200);
+	justify-items: start;
+}
