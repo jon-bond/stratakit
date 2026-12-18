@@ -4,10 +4,16 @@
  *--------------------------------------------------------------------------------------------*/
 import * as React from "react";
 import Button from "@mui/material/Button";
+import Divider from "@mui/material/Divider";
 import Typography from "@mui/material/Typography";
 import { ApplyScope } from "./ApplyScope.tsx";
 import { LayoutSwitch } from "./ClashResults.tsx";
-import { FilterButton, FilterChips, SearchField } from "./FilterBar.tsx";
+import {
+	CollapsibleSearch,
+	FilterButton,
+	FilterChips,
+	SearchField,
+} from "./FilterBar.tsx";
 import { IssueFieldControl } from "./IssueFieldControls.tsx";
 import { IssueCards, IssueList } from "./IssueItems.tsx";
 import { IssueTable } from "./IssueTable.tsx";
@@ -74,6 +80,12 @@ export interface IssueResultsProps extends Partial<FieldValueOptions> {
 	searchAtStart?: boolean;
 	/** Hidden columns keep their filters and chips. */
 	hiddenColumns?: IssueColumnId[];
+	/**
+	 * The app's own header content. When given, the count, a search that opens
+	 * from a button, and Filter join it in the app shell's header, and the
+	 * results go in the shell's body. Always shows the table.
+	 */
+	appHeader?: React.ReactNode;
 	/** Whether ⌘F or Ctrl+F goes to this search. At most one on a page. */
 	shortcut?: boolean;
 	headingLevel?: 2 | 4;
@@ -96,6 +108,7 @@ export function IssueResults(props: IssueResultsProps) {
 		fieldNames = true,
 		markFiltered = false,
 		hiddenColumns,
+		appHeader,
 		shortcut = false,
 		headingLevel = 2,
 		titleRef: titleRefProp,
@@ -149,6 +162,109 @@ export function IssueResults(props: IssueResultsProps) {
 		/>
 	);
 
+	const title = (
+		<Typography
+			ref={titleRef}
+			id={titleId}
+			tabIndex={-1}
+			variant="subtitle-md"
+			render={headingLevel === 2 ? <h2 /> : <h4 />}
+			// The count says "issues", so with search at the start or in the app's header the title is only for screen readers.
+			className={`${appStyles.heading} ${styles.title} ${searchAtStart || appHeader ? appStyles.visuallyHidden : ""}`}
+		>
+			Issues
+		</Typography>
+	);
+	const count = (
+		<div className={styles.countLine}>
+			<Typography role="status" color={appHeader ? "textSecondary" : undefined}>
+				{countText}
+			</Typography>
+		</div>
+	);
+	const searchField = (
+		<SearchField
+			label="Search ID or title"
+			value={filters.search}
+			onChange={filters.setSearch}
+			shortcut={shortcut}
+		/>
+	);
+	const filterButton = (
+		<FilterButton
+			ref={filterButtonRef}
+			noun="issues"
+			filters={filters}
+			countText={countText}
+			renderField={renderField}
+			renderFields={renderFields}
+			tabs={filterTabs}
+			iconOnly={Boolean(appHeader)}
+		/>
+	);
+	const chips = (
+		<FilterChips
+			filters={filters}
+			countText={countText}
+			filterButtonRef={filterButtonRef}
+			renderField={renderField}
+			chipPerValue={variants.chipPerValue}
+		/>
+	);
+	const table = (
+		<IssueTable
+			filters={filters}
+			labelledBy={titleId}
+			countText={countText}
+			hiddenColumns={hiddenColumns}
+			columnFilters={variants.columnFilters}
+			renderField={renderField}
+			maxRows={
+				(variants.tableHeight ?? "fixed") === "fixed"
+					? fixedTableRows
+					: undefined
+			}
+			headerSticksToWindow={variants.tableHeight === "page"}
+		/>
+	);
+	const noMatches = matches.length === 0 && (
+		<NoMatches filters={filters} filterButtonRef={filterButtonRef} />
+	);
+
+	if (appHeader) {
+		return (
+			<>
+				<div className={styles.shellHeader}>
+					<div className={styles.shellHeaderStart}>
+						{title}
+						{appHeader}
+						<Divider
+							orientation="vertical"
+							role="presentation"
+							className={styles.shellDivider}
+						/>
+						{count}
+					</div>
+					<div className={styles.searchSlot}>
+						<CollapsibleSearch
+							label="Search ID or title"
+							value={filters.search}
+							onChange={filters.setSearch}
+							shortcut={shortcut}
+						/>
+					</div>
+					{filterButton}
+				</div>
+				<div className={`${styles.shellBody} ${styles.results}`}>
+					{chips}
+					{/* Stays when nothing matches: the headers are a way back. */}
+					{!(variants.emptyReplacesTable && matches.length === 0) && table}
+					{noMatches}
+				</div>
+			</>
+		);
+	}
+
 	return (
 		<div className={styles.results}>
 			<div
@@ -157,20 +273,8 @@ export function IssueResults(props: IssueResultsProps) {
 				}
 			>
 				<div className={styles.titleLine}>
-					<Typography
-						ref={titleRef}
-						id={titleId}
-						tabIndex={-1}
-						variant="subtitle-md"
-						render={headingLevel === 2 ? <h2 /> : <h4 />}
-						// The count says "issues", so with search at the start the title is only for screen readers.
-						className={`${appStyles.heading} ${styles.title} ${searchAtStart ? appStyles.visuallyHidden : ""}`}
-					>
-						Issues
-					</Typography>
-					<div className={styles.countLine}>
-						<Typography role="status">{countText}</Typography>
-					</div>
+					{title}
+					{count}
 					{switchPlacement === "title" && (
 						<div className={styles.end}>{layoutSwitch}</div>
 					)}
@@ -182,51 +286,18 @@ export function IssueResults(props: IssueResultsProps) {
 							: styles.tools
 					}
 				>
-					<SearchField
-						label="Search ID or title"
-						value={filters.search}
-						onChange={filters.setSearch}
-						shortcut={shortcut}
-					/>
-					<FilterButton
-						ref={filterButtonRef}
-						noun="issues"
-						filters={filters}
-						countText={countText}
-						renderField={renderField}
-						renderFields={renderFields}
-						tabs={filterTabs}
-					/>
+					{searchField}
+					{filterButton}
 					{switchPlacement === "bar" && layoutSwitch}
 				</div>
 			</div>
 
-			<FilterChips
-				filters={filters}
-				countText={countText}
-				filterButtonRef={filterButtonRef}
-				renderField={renderField}
-				chipPerValue={variants.chipPerValue}
-			/>
+			{chips}
 
 			{/* Stays when nothing matches: the headers are a way back. */}
 			{layout === "table" &&
-				!(variants.emptyReplacesTable && matches.length === 0) && (
-					<IssueTable
-						filters={filters}
-						labelledBy={titleId}
-						countText={countText}
-						hiddenColumns={hiddenColumns}
-						columnFilters={variants.columnFilters}
-						renderField={renderField}
-						maxRows={
-							(variants.tableHeight ?? "fixed") === "fixed"
-								? fixedTableRows
-								: undefined
-						}
-						headerSticksToWindow={variants.tableHeight === "page"}
-					/>
-				)}
+				!(variants.emptyReplacesTable && matches.length === 0) &&
+				table}
 			{layout === "cards" && matches.length > 0 && (
 				<IssueCards
 					filters={filters}
@@ -245,9 +316,7 @@ export function IssueResults(props: IssueResultsProps) {
 				/>
 			)}
 
-			{matches.length === 0 && (
-				<NoMatches filters={filters} filterButtonRef={filterButtonRef} />
-			)}
+			{noMatches}
 		</div>
 	);
 }
