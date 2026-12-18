@@ -1,0 +1,334 @@
+/*---------------------------------------------------------------------------------------------
+ * Copyright (c) Bentley Systems, Incorporated. All rights reserved.
+ * See LICENSE.md in the project root for license terms and full copyright notice.
+ *--------------------------------------------------------------------------------------------*/
+
+/* App ---------------------------------------------------------------------- */
+
+.app {
+	container-type: inline-size;
+}
+
+/* The field is in the middle while there is room, then on its own line. */
+.header {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+
+	@container (inline-size >= 60rem) {
+		grid-template-columns: 1fr minmax(0, 34rem) 1fr;
+	}
+}
+
+.names {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--stratakit-space-100) var(--stratakit-space-200);
+}
+
+.body {
+	min-block-size: 34rem;
+}
+
+.sections {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	/* Stacked, the tree is only as tall as it needs, and the clashes get the rest. */
+	grid-template-rows: auto minmax(0, 1fr);
+
+	@container (inline-size >= 48rem) {
+		grid-template-columns: 17rem minmax(0, 1fr);
+		grid-template-rows: auto;
+	}
+}
+
+/* The section the field searches has a line of the accent colour. The picker
+   says the same in words. */
+.section {
+	position: relative;
+	min-inline-size: 0;
+	padding: var(--stratakit-space-400);
+
+	/* Drawn, not a border: forced colours would show a transparent border too. */
+	&:where([data-active="true"])::before {
+		content: "";
+		position: absolute;
+		inset: 0 0 auto;
+		block-size: 2px;
+		background-color: var(--stratakit-color-border-accent-base);
+
+		@media (forced-colors: active) {
+			forced-color-adjust: none;
+			background-color: Highlight;
+		}
+	}
+
+	&:where(:first-child) {
+		border-block-end: 1px solid var(--stratakit-color-border-neutral-muted);
+
+		@container (inline-size >= 48rem) {
+			border-block-end: 0;
+			border-inline-end: 1px solid var(--stratakit-color-border-neutral-muted);
+		}
+	}
+}
+
+/* Field -------------------------------------------------------------------- */
+
+.field {
+	display: flex;
+	align-items: center;
+	gap: var(--stratakit-space-200);
+	min-inline-size: 0;
+}
+
+.picker {
+	flex: none;
+}
+
+.query {
+	flex: 1;
+	min-inline-size: 0;
+}
+
+.pickerOption {
+	display: grid;
+	white-space: normal;
+}
+
+.sheet {
+	padding-block-end: var(--stratakit-space-400);
+	border-start-start-radius: var(--stratakit-radius-md);
+	border-start-end-radius: var(--stratakit-radius-md);
+}
+
+.sheetTitle {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--stratakit-space-300);
+	padding: var(--stratakit-space-300) var(--stratakit-space-400);
+}
+
+/* Places ------------------------------------------------------------------- */
+
+.tree {
+	display: grid;
+	gap: var(--stratakit-space-200);
+}
+
+.treeToggle {
+	justify-self: start;
+	text-align: start;
+}
+
+.treeList {
+	padding: 0;
+}
+
+.place.place {
+	display: flex;
+	align-items: baseline;
+	gap: var(--stratakit-space-200);
+	padding-inline-start: calc(
+		var(--stratakit-space-200) +
+		var(--depth) *
+		var(--stratakit-space-400)
+	);
+}
+
+/* The place the table shows, and the result that is previewed. Their fill is
+   gone in forced colours, so they get an outline there. */
+.place:where([aria-current]),
+.row:where([aria-expanded="true"]) {
+	@media (forced-colors: active) {
+		outline: 2px solid Highlight;
+		outline-offset: -2px;
+	}
+}
+
+.placeName {
+	flex: 1;
+	display: grid;
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+}
+
+.placeCount {
+	flex: none;
+	font-variant-numeric: tabular-nums;
+}
+
+.treeEmpty {
+	display: grid;
+	justify-items: start;
+	gap: var(--stratakit-space-300);
+}
+
+/* Results ------------------------------------------------------------------ */
+
+.sort {
+	inline-size: 11rem;
+	max-inline-size: 100%;
+}
+
+/* The popover's gap is for whole fields. Inside one, the parts sit closer. */
+.nameSearch {
+	margin-block: var(--stratakit-space-100);
+}
+
+/* Project ------------------------------------------------------------------ */
+
+/* The same line as a section has, because the field searches here. */
+.project {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--stratakit-space-400);
+	padding: var(--stratakit-space-400);
+	border-block-start: 2px solid var(--stratakit-color-border-accent-base);
+
+	@media (forced-colors: active) {
+		border-block-start-color: Highlight;
+	}
+}
+
+.projectBar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--stratakit-space-200) var(--stratakit-space-600);
+}
+
+.currentTable {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--stratakit-space-100) var(--stratakit-space-200);
+	font-variant-numeric: tabular-nums;
+}
+
+.projectBody {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: start;
+	gap: var(--stratakit-space-600);
+}
+
+.projectList {
+	flex: 999 1 24rem;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--stratakit-space-400);
+	min-inline-size: 0;
+}
+
+.preview {
+	flex: 1 1 20rem;
+	scroll-margin: var(--stratakit-space-400);
+}
+
+.previewNote {
+	display: grid;
+	gap: var(--stratakit-space-100);
+	padding: var(--stratakit-space-300);
+	background-color: var(--stratakit-color-bg-page-depth);
+	border-inline-start: 2px solid var(--stratakit-color-border-accent-base);
+	border-radius: var(--stratakit-radius-sm);
+}
+
+.group {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--stratakit-space-200);
+}
+
+.groupHeader {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--stratakit-space-200) var(--stratakit-space-400);
+	min-block-size: 2rem;
+}
+
+.groupLabel {
+	margin: 0;
+	color: var(--stratakit-color-text-neutral-secondary);
+	font-weight: 500;
+}
+
+.draftTools {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--stratakit-space-200) var(--stratakit-space-300);
+}
+
+.rows {
+	padding: 0;
+}
+
+.row.row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--stratakit-space-50) var(--stratakit-space-200);
+	padding-inline: var(--stratakit-space-200);
+}
+
+/* Show in table ------------------------------------------------------------ */
+
+.transfer {
+	display: grid;
+	gap: var(--stratakit-space-300);
+	padding: var(--stratakit-space-400);
+	border: 1px solid var(--stratakit-color-border-neutral-muted);
+	border-radius: var(--stratakit-radius-md);
+}
+
+.changes {
+	display: grid;
+	grid-template-columns: max-content minmax(0, 1fr);
+	gap: var(--stratakit-space-200) var(--stratakit-space-600);
+	margin: 0;
+
+	> div {
+		display: grid;
+		grid-template-columns: subgrid;
+		grid-column: 1 / -1;
+	}
+
+	dt {
+		color: var(--stratakit-color-text-neutral-secondary);
+	}
+
+	dd {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--stratakit-space-100) var(--stratakit-space-200);
+		margin: 0;
+	}
+}
+
+.from {
+	color: var(--stratakit-color-text-neutral-secondary);
+}
+
+.arrow {
+	flex: none;
+}
+
+.hints {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--stratakit-space-200) var(--stratakit-space-400);
+	padding-block-start: var(--stratakit-space-300);
+	border-block-start: 1px solid var(--stratakit-color-border-neutral-muted);
+
+	/* No keyboard, no use for keys. */
+	@media (hover: none) {
+		display: none;
+	}
+}

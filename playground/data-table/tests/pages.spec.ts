@@ -51,6 +51,16 @@ const sections = [
 			{ hash: "#/search/choices", link: "Choices", heading: "Search choices" },
 		],
 	},
+	{
+		name: "Contextual search",
+		pages: [
+			{
+				hash: "#/contextual-search",
+				link: "Contextual search",
+				heading: "Contextual search",
+			},
+		],
+	},
 ];
 
 const allPages = sections.flatMap((section) => section.pages);
@@ -82,7 +92,10 @@ for (const width of [1380, 320]) {
 			// Styled as tabs, but they're links: no tab roles.
 			await expect(nav.getByRole("tablist")).toHaveCount(0);
 			await expect(nav.getByRole("tab")).toHaveCount(0);
-			for (const { hash, link, heading } of [...pages.slice(1), pages[0]]) {
+			// A section with one page has no other page to come back from: its link
+			// goes nowhere new, so nothing moves focus to the content.
+			const visits = pages.length > 1 ? [...pages.slice(1), pages[0]] : [];
+			for (const { hash, link, heading } of visits) {
 				const sectionLink = nav.getByRole("link", { name: link, exact: true });
 				// On narrow screens the tabs scroll, and the current page's tab scrolls into view.
 				await expect(nav.locator("[aria-current=page]")).toBeInViewport({
@@ -100,9 +113,18 @@ for (const width of [1380, 320]) {
 				await expect(bottom.locator("[aria-current=true]")).toHaveText(name);
 			}
 		}
+		// The last section has one page, which the bottom link opened.
+		const last = sections[sections.length - 1].pages[0];
+		await expect(
+			page.getByRole("heading", { level: 1, name: last.heading, exact: true }),
+		).toBeVisible();
+		await expect(page).toHaveTitle(
+			`${last.link} – ${sections[sections.length - 1].name} – Playground`,
+		);
+		await expect(page.getByRole("main")).toBeFocused();
 		await page.goBack();
 		await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-			"Search choices",
+			"Search dialog",
 		);
 	});
 }
@@ -169,6 +191,7 @@ test("the playground index links to each prototype and back", async ({
 		{ card: "Data tables", heading: "Data table: before and after" },
 		{ card: "Filters", heading: "Filters: what we found" },
 		{ card: "Search", heading: "Search dialog" },
+		{ card: "Contextual search", heading: "Contextual search" },
 	]) {
 		await expect(
 			page.getByRole("article").filter({ hasText: card }).first(),
