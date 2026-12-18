@@ -161,6 +161,30 @@
 	white-space: nowrap;
 }
 
+/* Past its row limit, the table scrolls inside its box. */
+.scrolls {
+	overflow: auto;
+	overscroll-behavior-block: contain;
+}
+
+/*
+ * No scroll box of its own, so the header sticks to the window instead.
+ * Only set while the table fits its width.
+ */
+.noScrollBox {
+	overflow: visible;
+	/* Keeps the table's width from widening the page, so a table too wide can be measured. */
+	contain: inline-size;
+}
+
+/* The header stays in sight while the rows scroll under it. */
+.stickyCell {
+	position: sticky;
+	inset-block-start: 0;
+	z-index: 1;
+	background-color: var(--stratakit-color-bg-page-base);
+}
+
 .empty {
 	display: grid;
 	justify-items: start;

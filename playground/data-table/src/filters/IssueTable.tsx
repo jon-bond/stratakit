@@ -81,6 +81,17 @@ interface IssueTableProps {
 	columnFilters?: boolean;
 	/** Draws a field's control in its header's filter. */
 	renderField?: (field: FilterField<Issue>) => React.ReactNode;
+	/**
+	 * Past this many rows, the table stops growing and scrolls inside, with
+	 * its header in sight. Leave out to let the table grow with its rows.
+	 */
+	maxRows?: number;
+	/**
+	 * Whether the header sticks to the top of the window while the page
+	 * scrolls. Only while the table fits its width: a table that scrolls
+	 * sideways is its own scroll box, so its header can't stick to the window.
+	 */
+	headerSticksToWindow?: boolean;
 }
 
 export function IssueTable(props: IssueTableProps) {
@@ -91,7 +102,25 @@ export function IssueTable(props: IssueTableProps) {
 		hiddenColumns = [],
 		columnFilters = true,
 		renderField = (f) => <IssueFieldControl field={f} filters={filters} />,
+		maxRows,
+		headerSticksToWindow = false,
 	} = props;
+
+	const containerRef = React.useRef<HTMLDivElement>(null);
+	const scrolls = maxRows !== undefined && filters.matches.length > maxRows;
+	const maxHeight = useRowsHeight({
+		containerRef,
+		rows: scrolls ? maxRows : 0,
+	});
+	const fitsWidth = useFitsWidth({
+		containerRef,
+		enabled: headerSticksToWindow,
+	});
+	const sticksToWindow = headerSticksToWindow && fitsWidth;
+	const headerCellClass =
+		scrolls || sticksToWindow
+			? `${appStyles.headerCell} ${styles.stickyCell}`
+			: appStyles.headerCell;
 
 	const visibleColumns = React.useMemo(
 		() =>
@@ -112,7 +141,30 @@ export function IssueTable(props: IssueTableProps) {
 	});
 
 	return (
-		<TableContainer>
+		<TableContainer
+			ref={containerRef}
+			className={
+				scrolls
+					? styles.scrolls
+					: sticksToWindow
+						? styles.noScrollBox
+						: undefined
+			}
+			// A max, never a fixed height, and never taller than most of the
+			// window: a box taller than the window means two scroll bars fighting.
+			style={
+				maxHeight
+					? { maxBlockSize: `min(${maxHeight}px, ${maxWindowShare})` }
+					: undefined
+			}
+			// A box that scrolls must be reachable, and named, from the keyboard.
+			{...(scrolls && {
+				// Not a region: several on a page would be landmarks with one name.
+				role: "group",
+				"aria-labelledby": labelledBy,
+				tabIndex: 0,
+			})}
+		>
 			<Table aria-labelledby={labelledBy}>
 				<TableHead>
 					{table.getHeaderGroups().map((group) => (
@@ -122,7 +174,7 @@ export function IssueTable(props: IssueTableProps) {
 									({ id }) => id === header.column.id,
 								);
 								return (
-									<TableCell key={header.id} className={appStyles.headerCell}>
+									<TableCell key={header.id} className={headerCellClass}>
 										{field && columnFilters ? (
 											<FieldHeader
 												field={field}
@@ -164,4 +216,60 @@ export function IssueTable(props: IssueTableProps) {
 			</Table>
 		</TableContainer>
 	);
+}
+
+/** Whether the table fits its container's width, so needs no sideways scroll. */
+function useFitsWidth(opts: {
+	containerRef: React.RefObject<HTMLDivElement | null>;
+	enabled: boolean;
+}) {
+	const { containerRef, enabled } = opts;
+	const [fits, setFits] = React.useState(false);
+	React.useLayoutEffect(() => {
+		const container = containerRef.current;
+		const table = container?.querySelector("table");
+		if (!enabled || !container || !table) return;
+		const measure = () => setFits(table.offsetWidth <= container.clientWidth);
+		measure();
+		const observer = new ResizeObserver(measure);
+		observer.observe(container);
+		observer.observe(table);
+		return () => observer.disconnect();
+	}, [containerRef, enabled]);
+	return fits;
+}
+
+/** A scrolling table leaves the rest of the window for the bar above it. */
+const maxWindowShare = "80dvh";
+
+/**
+ * The height of the header and the first `rows` rows, in pixels. Measured,
+ * because a long title wraps and makes its row taller. Undefined for 0 rows.
+ */
+function useRowsHeight(opts: {
+	containerRef: React.RefObject<HTMLDivElement | null>;
+	rows: number;
+}) {
+	const { containerRef, rows } = opts;
+	const [height, setHeight] = React.useState<number>();
+	React.useLayoutEffect(() => {
+		const table = containerRef.current?.querySelector("table");
+		if (!rows || !table) {
+			setHeight(undefined);
+			return;
+		}
+		const measure = () => {
+			const last = table.querySelectorAll("tbody tr")[rows - 1];
+			if (!last) return;
+			setHeight(
+				last.getBoundingClientRect().bottom - table.getBoundingClientRect().top,
+			);
+		};
+		measure();
+		// Wrapping, hidden columns and new matches all change the rows' height.
+		const observer = new ResizeObserver(measure);
+		observer.observe(table);
+		return () => observer.disconnect();
+	}, [containerRef, rows]);
+	return height;
 }

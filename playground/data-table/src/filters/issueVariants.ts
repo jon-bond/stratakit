@@ -24,4 +24,12 @@ export interface IssueVariants {
 	priority?: "tri-state" | "checkbox";
 	/** Whether no matches replaces the table. Default false. */
 	emptyReplacesTable?: boolean;
+	/**
+	 * Whether the table stops at `fixedTableRows` and scrolls inside, grows, or
+	 * grows with its headers stuck to the top of the window. Default "fixed".
+	 */
+	tableHeight?: "fixed" | "grows" | "page";
 }
+
+/** Past this many rows, a "fixed" table scrolls inside. */
+export const fixedTableRows = 15;

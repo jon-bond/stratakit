@@ -77,6 +77,7 @@ interface ExampleProps {
 	variants?: IssueVariants;
 	conditions?: Conditions;
 	hiddenColumns?: IssueColumnId[];
+	toolsAtEnd?: boolean;
 }
 
 /** Two examples on a page differ only in `variants`. */
@@ -86,6 +87,7 @@ function Example(props: ExampleProps) {
 		variants,
 		conditions,
 		hiddenColumns = taskColumns,
+		toolsAtEnd,
 	} = props;
 	const filters = useIssueFilters(conditions);
 	return (
@@ -93,6 +95,7 @@ function Example(props: ExampleProps) {
 			<IssueResults
 				filters={filters}
 				variants={variants}
+				toolsAtEnd={toolsAtEnd}
 				hiddenColumns={hiddenColumns}
 				headingLevel={4}
 			/>
@@ -104,7 +107,7 @@ export function FilterChoicesPage() {
 	return (
 		<>
 			<PageHeader title="Filter choices">
-				Ten choices, and none is made yet. A is the suggestion each time. The
+				Eleven choices, and none is made yet. A is the suggestion each time. The
 				Filter bar page uses every A. All but 6 are live. The first four ask for
 				the open issues assigned to Jane Doe, and the rest start from them. 6 is
 				described only. Fictional data.
@@ -357,6 +360,48 @@ export function FilterChoicesPage() {
 						text="Hiding a column never leaves a filter behind. But the rows change under you."
 					>
 						{(id) => <HiddenColumnExample labelledBy={id} />}
+					</Option>
+				</Options>
+			</Question>
+
+			<Question
+				title="11. How tall is the table?"
+				text="All three show all 30 issues. Scroll to the last one, then find the open issues assigned to Jane Doe."
+			>
+				<Options>
+					<Option
+						title="A. Stop at 15 rows, then scroll inside"
+						text="At 15 rows, or 80% of the window if that is less. The bar and the headers stay in sight, and the page stays short. But a second scroll bar, and fewer rows in view at once."
+						current
+					>
+						{(id) => <Example labelledBy={id} />}
+					</Option>
+					<Option
+						title="B. Grow with the rows"
+						text="One scroll bar, the page's. But the bar and the headers scroll away from the rows below them."
+					>
+						{(id) => (
+							<Example labelledBy={id} variants={{ tableHeight: "grows" }} />
+						)}
+					</Option>
+					<Option
+						title="C. Grow, with the headers stuck to the top of the window"
+						text="One scroll bar, and the headers stay in sight. Suits a table that is the whole page. But the bar scrolls away, and on a screen too narrow for the table the headers scroll away too."
+					>
+						{(id) => (
+							<Example labelledBy={id} variants={{ tableHeight: "page" }} />
+						)}
+					</Option>
+				</Options>
+			</Question>
+
+			<Question
+				title="All the current choices together"
+				text="Every A at once, with all seven columns. Find the open issues assigned to Jane Doe."
+			>
+				<Options stacked>
+					<Option title="Every A choice" current>
+						{(id) => <Example labelledBy={id} hiddenColumns={[]} toolsAtEnd />}
 					</Option>
 				</Options>
 			</Question>

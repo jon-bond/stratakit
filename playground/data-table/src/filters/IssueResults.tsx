@@ -18,6 +18,7 @@ import {
 	issues,
 	matchesIssue,
 } from "./issues.ts";
+import { fixedTableRows } from "./issueVariants.ts";
 import { useCollectionFilters } from "./useCollectionFilters.ts";
 
 import type { Layout } from "./ClashResults.tsx";
@@ -52,6 +53,8 @@ export interface IssueResultsProps extends Partial<FieldValueOptions> {
 	onLayoutChange?: (layout: Layout) => void;
 	switchLabels?: "icons" | "both";
 	switchPlacement?: "bar" | "title";
+	/** Whether search and Filter sit at the end of the title's line. */
+	toolsAtEnd?: boolean;
 	/** Hidden columns keep their filters and chips. */
 	hiddenColumns?: IssueColumnId[];
 	/** Whether ⌘F or Ctrl+F goes to this search. At most one on a page. */
@@ -71,6 +74,7 @@ export function IssueResults(props: IssueResultsProps) {
 		onLayoutChange,
 		switchLabels = "icons",
 		switchPlacement = "bar",
+		toolsAtEnd = false,
 		fieldNames = true,
 		markFiltered = false,
 		hiddenColumns,
@@ -153,7 +157,7 @@ export function IssueResults(props: IssueResultsProps) {
 				</div>
 				<div
 					className={
-						switchPlacement === "bar" && layoutSwitch
+						toolsAtEnd || (switchPlacement === "bar" && layoutSwitch)
 							? `${styles.tools} ${styles.toolsEnd}`
 							: styles.tools
 					}
@@ -194,6 +198,12 @@ export function IssueResults(props: IssueResultsProps) {
 						hiddenColumns={hiddenColumns}
 						columnFilters={variants.columnFilters}
 						renderField={renderField}
+						maxRows={
+							(variants.tableHeight ?? "fixed") === "fixed"
+								? fixedTableRows
+								: undefined
+						}
+						headerSticksToWindow={variants.tableHeight === "page"}
 					/>
 				)}
 			{layout === "cards" && matches.length > 0 && (

@@ -18,6 +18,7 @@ const questions = [
 	"8. How do people filter by high priority?",
 	"9. What happens when nothing matches?",
 	"10. What happens when a filtered column is hidden?",
+	"11. How tall is the table?",
 ];
 
 /** One example, by its option title. Titles are unique on the page. */
@@ -40,7 +41,10 @@ test.beforeEach(async ({ page }) => {
 test("all ten questions are there, and A is the current choice", async ({
 	page,
 }) => {
-	await expect(page.getByRole("heading", { level: 2 })).toHaveText(questions);
+	await expect(page.getByRole("heading", { level: 2 })).toHaveText([
+		...questions,
+		"All the current choices together",
+	]);
 	for (const question of questions) {
 		const section = page
 			.locator("section")
@@ -55,6 +59,46 @@ test("all ten questions are there, and A is the current choice", async ({
 	}
 });
 
+test("the last table has every A choice and all seven columns", async ({
+	page,
+}) => {
+	const together = example(page, /^Every A choice$/);
+	await expect(together.getByRole("columnheader")).toHaveText([
+		/^ID/,
+		/^Title/,
+		/^Status/,
+		/^Assigned to/,
+		/^Open date/,
+		/^Users affected/,
+		/^High priority/,
+	]);
+	await count(together, "30 of 30 issues");
+	// Search and Filter sit at the right, beside the Issues title.
+	const title = await together
+		.getByRole("heading", { name: "Issues" })
+		.boundingBox();
+	const search = await together
+		.getByRole("searchbox", { name: "Search ID or title" })
+		.boundingBox();
+	const filter = await together
+		.getByRole("button", { name: /^Filter/ })
+		.first()
+		.boundingBox();
+	const table = await together.getByRole("table").boundingBox();
+	expect(search?.x).toBeGreaterThan((title?.x ?? 0) + (title?.width ?? 0));
+	expect(
+		Math.abs(
+			(filter?.x ?? 0) +
+				(filter?.width ?? 0) -
+				(table?.x ?? 0) -
+				(table?.width ?? 0),
+		),
+	).toBeLessThan(2);
+	await expect(
+		together.getByRole("columnheader", { name: /^Status/ }).getByRole("button"),
+	).not.toHaveCount(0);
+});
+
 test("the page has no axe violations", async ({ page }) => {
 	const { violations } = await new AxeBuilder({ page }).analyze();
 	expect(violations).toEqual([]);
@@ -62,12 +106,16 @@ test("the page has no axe violations", async ({ page }) => {
 
 test("the page fits 320px", async ({ page }) => {
 	await page.setViewportSize({ width: 320, height: 720 });
-	const overflow = await page.evaluate(
-		() =>
-			document.documentElement.scrollWidth -
-			document.documentElement.clientWidth,
-	);
-	expect(overflow).toBeLessThanOrEqual(0);
+	// Polls: 11 C measures its width after a resize, and turns its sideways scroll back on a frame later.
+	await expect
+		.poll(() =>
+			page.evaluate(
+				() =>
+					document.documentElement.scrollWidth -
+					document.documentElement.clientWidth,
+			),
+		)
+		.toBeLessThanOrEqual(0);
 });
 
 /** In the open Filter popover: searches for an account, then presses Enter. */
@@ -415,6 +463,100 @@ test.describe("10. What happens when a filtered column is hidden", () => {
 		await expect(
 			second.getByRole("button", { name: /^Status: Open/ }),
 		).toBeVisible();
+	});
+});
+
+test.describe("11. How tall the table is", () => {
+	/** The box that scrolls the table, if there is one. */
+	const scroller = (scope: Locator) =>
+		scope.getByRole("group", { name: "Issues", exact: true });
+
+	test("A on a short window stops at 80% of its height", async ({ page }) => {
+		await page.setViewportSize({ width: 1280, height: 600 });
+		const box = scroller(example(page, /^A\. Stop at 15 rows/));
+		await expect(box).toBeVisible();
+		const height = await box.evaluate((el) => el.clientHeight);
+		expect(height).toBeLessThanOrEqual(480);
+		expect(height).toBeGreaterThan(400);
+	});
+
+	test("A stops at 15 rows, scrolls inside, and keeps the headers in sight", async ({
+		page,
+	}) => {
+		// Tall enough that 15 rows fit in 80% of the window.
+		await page.setViewportSize({ width: 1280, height: 2000 });
+		const a = example(page, /^A\. Stop at 15 rows/);
+		const box = scroller(a);
+		await expect(box).toBeVisible();
+		const rows = box.locator("tbody tr");
+		const [boxBottom, row15Bottom] = await Promise.all([
+			box.evaluate((el) => el.getBoundingClientRect().bottom),
+			rows.nth(14).evaluate((el) => el.getBoundingClientRect().bottom),
+		]);
+		expect(Math.abs(boxBottom - row15Bottom)).toBeLessThan(2);
+
+		// By keyboard: the box takes focus, and End scrolls it to the last row.
+		await box.focus();
+		await page.keyboard.press("End");
+		await expect
+			.poll(() =>
+				box.evaluate((el) => el.scrollTop + el.clientHeight - el.scrollHeight),
+			)
+			.toBeGreaterThan(-2);
+		const [boxTop, headerTop] = await Promise.all([
+			box.evaluate((el) => el.getBoundingClientRect().top),
+			box
+				.locator("thead th")
+				.first()
+				.evaluate((el) => el.getBoundingClientRect().top),
+		]);
+		expect(Math.abs(boxTop - headerTop)).toBeLessThan(2);
+	});
+
+	test("A grows again when the Jane Doe task leaves 4 rows", async ({
+		page,
+	}) => {
+		const a = example(page, /^A\. Stop at 15 rows/);
+		await a.getByRole("button", { name: "Filter", exact: true }).click();
+		await dialog(page).getByRole("checkbox", { name: "Open" }).click();
+		await pickAccount(page, "jane.doe");
+		await closeList(page);
+		await page.keyboard.press("Escape");
+		await count(a, "4 of 30 issues");
+		expect(await rowIds(a)).toEqual(janeOpen);
+		await expect(scroller(a)).toHaveCount(0);
+	});
+
+	test("B grows with the rows", async ({ page }) => {
+		const b = example(page, /^B\. Grow with the rows/);
+		await expect(b.locator("tbody tr")).toHaveCount(30);
+		await expect(scroller(b)).toHaveCount(0);
+	});
+
+	/** Scrolls the page until row 20 is at the top, then gives the header's top. */
+	async function headerTopAfterScroll(scope: Locator) {
+		await scope
+			.locator("tbody tr")
+			.nth(19)
+			.evaluate((el) => el.scrollIntoView({ block: "start" }));
+		return scope
+			.locator("thead th")
+			.first()
+			.evaluate((el) => el.getBoundingClientRect().top);
+	}
+
+	test("C grows, and its headers stick to the top of the window", async ({
+		page,
+	}) => {
+		const c = example(page, /^C\. Grow, with the headers stuck/);
+		await expect(c.locator("tbody tr")).toHaveCount(30);
+		await expect(scroller(c)).toHaveCount(0);
+		expect(Math.abs(await headerTopAfterScroll(c))).toBeLessThan(2);
+	});
+
+	test("B's headers scroll away with the page", async ({ page }) => {
+		const b = example(page, /^B\. Grow with the rows/);
+		expect(await headerTopAfterScroll(b)).toBeLessThan(-100);
 	});
 });
 
