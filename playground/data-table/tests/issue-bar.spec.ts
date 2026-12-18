@@ -45,7 +45,20 @@ const jane = "Assigned to: Jane Doe (jane.doe)";
 const otherJane = "Assigned to: Jane Doe (jdoe)";
 
 /** Opens the Filter list and picks an account by searching and pressing Enter. */
+/** Back to the status, date and priority, from the account search. */
+async function showFilterByTab(page: Page) {
+	const tab = dialog(page).getByRole("tab", { name: "Filter by" });
+	if (await tab.count()) await tab.click();
+}
+
+/** The Filter button's dialog has the account search on a tab of its own. */
+async function showAssigneeTab(page: Page) {
+	const tab = dialog(page).getByRole("tab", { name: "Assigned to" });
+	if (await tab.count()) await tab.click();
+}
+
 async function pickAccount(page: Page, text: string) {
+	await showAssigneeTab(page);
 	await accountBox(page).fill(text);
 	await page.keyboard.press("Enter");
 }
@@ -104,6 +117,7 @@ test.describe("the Jane Doe task", () => {
 		await button(page, "Filter").click();
 		await pickAccount(page, "jane.doe");
 		await popoverCount(page, "8 of 30 issues");
+		await showFilterByTab(page);
 		await tick(page, "Open").click();
 		await popoverCount(page, "4 of 30 issues");
 		await closeList(page);
@@ -219,6 +233,7 @@ test("each condition can be removed on its own", async ({ page }) => {
 	await button(page, "Filter").click();
 	await tick(page, "Open").click();
 	await pickAccount(page, "jane.doe");
+	await showFilterByTab(page);
 	await radio(page, "Last 30 days").click();
 	await radio(page, "Yes").click();
 	await closeList(page);
@@ -262,6 +277,7 @@ test("empty results keep the headers and offer a way back", async ({
 	await button(page, "Filter").click();
 	await tick(page, "Rejected").click();
 	await pickAccount(page, "jane.doe");
+	await showFilterByTab(page);
 	await radio(page, "Last 7 days").click();
 	await closeList(page);
 	await count(page, "0 of 30 issues");
@@ -282,6 +298,7 @@ test.describe("date and priority", () => {
 		await button(page, "Filter").click();
 		await tick(page, "Open").click();
 		await pickAccount(page, "jane.doe");
+		await showFilterByTab(page);
 		await radio(page, "Last 30 days").click();
 		await popoverCount(page, "2 of 30 issues");
 		await radio(page, "Yes").click();

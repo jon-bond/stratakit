@@ -5,7 +5,6 @@
 // This page is public. Keep internal products, sources and links out of it, and
 // don't name the companies whose screens were counted.
 import * as React from "react";
-import Button from "@mui/material/Button";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
@@ -314,23 +313,6 @@ export function DiscoveryPage() {
 						views, picking a place in a tree, and advanced rules.
 					</li>
 				</ul>
-			</Question>
-
-			<Question title="Try the prototypes">
-				<div className={styles.actions}>
-					<Button render={<a href="#/filters/bar" />} nativeButton={false}>
-						Filter bar
-					</Button>
-					<Button render={<a href="#/filters/layouts" />} nativeButton={false}>
-						Cards and list
-					</Button>
-					<Button render={<a href="#/filters/choices" />} nativeButton={false}>
-						Choices
-					</Button>
-					<Button render={<a href="#/filters/ask" />} nativeButton={false}>
-						Ask for filters
-					</Button>
-				</div>
 			</Question>
 		</>
 	);

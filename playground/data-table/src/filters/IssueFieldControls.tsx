@@ -21,7 +21,7 @@ import {
 	PriorityCheckbox,
 	StatusDropdown,
 } from "./ChoiceControls.tsx";
-import { FieldChecklist } from "./FilterPopover.tsx";
+import { FieldAutoFocusContext, FieldChecklist } from "./FilterPopover.tsx";
 import {
 	datePresets,
 	describeAccount,
@@ -87,6 +87,7 @@ function AssigneeFilter(props: IssueFieldControlProps) {
 	const [input, setInput] = React.useState("");
 	const [wantsOpen, setWantsOpen] = React.useState(false);
 	const hintId = React.useId();
+	const autoFocus = React.useContext(FieldAutoFocusContext);
 
 	const chosen = getChosen(filters.conditions, field.id)
 		.map(getAccount)
@@ -151,7 +152,7 @@ function AssigneeFilter(props: IssueFieldControlProps) {
 						{...params}
 						label={<span className={appStyles.visuallyHidden}>Account</span>}
 						placeholder="Search name or login…"
-						autoFocus
+						autoFocus={autoFocus}
 						slotProps={{
 							...params.slotProps,
 							htmlInput: {

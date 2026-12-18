@@ -32,4 +32,4 @@ export interface IssueVariants {
 }
 
 /** Past this many rows, a "fixed" table scrolls inside. */
-export const fixedTableRows = 15;
+export const fixedTableRows = 10;

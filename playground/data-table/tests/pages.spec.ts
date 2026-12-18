@@ -79,9 +79,16 @@ for (const width of [1380, 320]) {
 			await expect(page).toHaveURL(new RegExp(`${pages[0].hash}$`));
 			const nav = page.getByRole("navigation", { name: `${name} pages` });
 			await expect(nav.getByRole("link")).toHaveCount(pages.length);
+			// Styled as tabs, but they're links: no tab roles.
+			await expect(nav.getByRole("tablist")).toHaveCount(0);
+			await expect(nav.getByRole("tab")).toHaveCount(0);
 			for (const { hash, link, heading } of [...pages.slice(1), pages[0]]) {
 				const sectionLink = nav.getByRole("link", { name: link, exact: true });
-				await expect(sectionLink).toBeInViewport({ ratio: 1 });
+				// On narrow screens the tabs scroll, and the current page's tab scrolls into view.
+				await expect(nav.locator("[aria-current=page]")).toBeInViewport({
+					ratio: 1,
+				});
+				await expect(sectionLink).toBeVisible();
 				await sectionLink.click();
 				await expect(
 					page.getByRole("heading", { level: 1, name: heading, exact: true }),
@@ -99,6 +106,60 @@ for (const width of [1380, 320]) {
 		);
 	});
 }
+
+test("Tab moves through the page links and Enter opens one", async ({
+	page,
+}) => {
+	await page.goto("/#/filters/bar");
+	const nav = page.getByRole("navigation", { name: "Filters pages" });
+	const links = nav.getByRole("link");
+	await links.first().focus();
+	for (let i = 1; i < (await links.count()); i++) {
+		await page.keyboard.press("Tab");
+		await expect(links.nth(i)).toBeFocused();
+	}
+	// Links, not tabs: arrow keys don't move between pages.
+	await page.keyboard.press("ArrowLeft");
+	await expect(links.last()).toBeFocused();
+	await expect(page).toHaveURL(/#\/filters\/bar$/);
+	await page.keyboard.press("Enter");
+	await expect(page).toHaveURL(/#\/filters\/ask$/);
+	await expect(nav.locator("[aria-current=page]")).toHaveText(
+		"Ask for filters",
+	);
+});
+
+test("previous and next links step through a section's pages", async ({
+	page,
+}) => {
+	const { name, pages } = sections[1];
+	await page.goto(`/${pages[0].hash}`);
+	const pager = page.getByRole("navigation", { name: "Previous and next" });
+	await expect(pager.getByRole("link", { name: /^Previous/ })).toHaveCount(0);
+	for (const { hash, link } of pages.slice(1)) {
+		await pager.getByRole("link", { name: /^Next/ }).click();
+		await expect(page).toHaveURL(new RegExp(`${hash}$`));
+		await expect(page).toHaveTitle(`${link} – ${name} – Playground`);
+	}
+	await expect(pager.getByRole("link", { name: /^Next/ })).toHaveCount(0);
+	await pager
+		.getByRole("link", { name: `Previous ${pages.at(-2)?.link}` })
+		.click();
+	await expect(page).toHaveURL(new RegExp(`${pages.at(-2)?.hash}$`));
+});
+
+test("the top bar switches the theme and remembers it", async ({ page }) => {
+	await page.emulateMedia({ colorScheme: "light" });
+	await page.goto("/#/filters/bar");
+	const html = page.locator("html");
+	await expect(html).toHaveAttribute("data-color-scheme", "light");
+	await page.getByRole("button", { name: "Switch to dark theme" }).click();
+	await expect(html).toHaveAttribute("data-color-scheme", "dark");
+	await page.reload();
+	await expect(html).toHaveAttribute("data-color-scheme", "dark");
+	await page.getByRole("button", { name: "Switch to light theme" }).click();
+	await expect(html).toHaveAttribute("data-color-scheme", "light");
+});
 
 test("the playground index links to each prototype and back", async ({
 	page,
