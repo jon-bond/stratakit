@@ -5,7 +5,8 @@
 import * as React from "react";
 import { Root } from "@stratakit/mui";
 import { createRoot } from "react-dom/client";
-import App from "./App.tsx";
+import App, { subscribeToHash } from "./App.tsx";
+import { IssueTracker } from "./collections/IssueTracker.tsx";
 
 const storageKey = "playground-color-scheme";
 
@@ -19,15 +20,23 @@ function Playground() {
 			: "light";
 	});
 
+	const standalone = React.useSyncExternalStore(
+		subscribeToHash,
+		() => location.hash === "#/collections",
+	);
 	return (
-		<Root colorScheme={colorScheme}>
-			<App
-				colorScheme={colorScheme}
-				onColorSchemeChange={(next) => {
-					localStorage.setItem(storageKey, next);
-					setColorScheme(next);
-				}}
-			/>
+		<Root colorScheme={standalone ? "dark" : colorScheme}>
+			{standalone ? (
+				<IssueTracker />
+			) : (
+				<App
+					colorScheme={colorScheme}
+					onColorSchemeChange={(next) => {
+						localStorage.setItem(storageKey, next);
+						setColorScheme(next);
+					}}
+				/>
+			)}
 		</Root>
 	);
 }
