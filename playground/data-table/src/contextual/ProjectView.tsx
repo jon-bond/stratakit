@@ -27,7 +27,6 @@ import {
 import { displayValue } from "../filters/IssueItems.tsx";
 import { formatDate } from "../filters/issues.ts";
 import { describeValues, getChosen } from "../filters/useCollectionFilters.ts";
-import { projectName } from "../search/project.ts";
 import { countOf, Key } from "../search/rows.tsx";
 import {
 	contextFilterTabs,
@@ -165,8 +164,8 @@ export function ProjectView(props: ProjectViewProps) {
 	});
 
 	const countText = !words
-		? `Searches all of ${projectName}`
-		: `${items.length ? countOf(items.length, "result", "results") : "No results"} in ${projectName}`;
+		? `Searches all of ${draft.scope}`
+		: `${items.length ? countOf(items.length, "result", "results") : "No results"} in ${draft.scope}`;
 	const draftCount = `${draft.matches.length} of ${found.issues.length} issues found`;
 	const renderField = renderContextField(draft);
 
@@ -347,6 +346,7 @@ export function ProjectView(props: ProjectViewProps) {
 						ref={previewRef}
 						id={previewId}
 						item={previewed}
+						projectName={draft.scope}
 						current={current}
 						onApply={onApply}
 						onClose={onClosePreview}
@@ -458,6 +458,7 @@ function TransferSummary(props: TransferSummaryProps) {
 // ----------------------------------------------------------------------------
 
 interface PreviewProps {
+	projectName: string;
 	/** Preview element scrolled into view on narrow screens. */
 	ref: React.Ref<HTMLElement>;
 	/** Identifier referenced by the expanded result. */
@@ -486,7 +487,7 @@ interface PreviewContent {
 function Preview(props: PreviewProps) {
 	const { ref, id, item, current, onApply, onClose } = props;
 	const titleId = React.useId();
-	const content = describeItem(item, current);
+	const content = describeItem(item, current, props.projectName);
 	const { action } = content;
 	return (
 		<section
@@ -549,12 +550,16 @@ function Preview(props: PreviewProps) {
 	);
 }
 
-function describeItem(item: Item, current: CollectionState) {
+function describeItem(
+	item: Item,
+	current: CollectionState,
+	projectName: string,
+) {
 	switch (item.kind) {
 		case "issue":
 			return describeIssue(item.issue, current);
 		case "place":
-			return describePlace(item.place.path, item.place, current);
+			return describePlace(item.place.path, item.place, current, projectName);
 		case "document":
 			return {
 				kind: "Document",
@@ -648,6 +653,7 @@ function describePlace(
 	path: string,
 	place: { name: string; where: string },
 	current: CollectionState,
+	projectName: string,
 ): PreviewContent {
 	const { matching, total } = countInPlace(path, current);
 	const isCurrent = path === current.scope;

@@ -96,7 +96,7 @@ const routes = sections.flatMap((section) =>
 );
 
 /** The hosted index is one folder up. Locally, the dev server serves it (see `vite.config.js`). */
-const playgroundHref = import.meta.env.DEV ? "/playground" : "../";
+export const playgroundHref = import.meta.env.DEV ? "/playground" : "../";
 
 interface AppProps {
 	colorScheme: "light" | "dark";
@@ -251,7 +251,7 @@ function PageNav(props: { section: Section; current: string }) {
 	);
 }
 
-function subscribeToHash(callback: () => void) {
+export function subscribeToHash(callback: () => void) {
 	window.addEventListener("hashchange", callback);
 	return () => window.removeEventListener("hashchange", callback);
 }

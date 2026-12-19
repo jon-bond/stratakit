@@ -25,7 +25,7 @@ interface IssueItemsProps extends FieldValueOptions {
 }
 
 interface IssueCardsProps extends IssueItemsProps {
-	headingLevel: 3 | 5;
+	headingLevel: 2 | 3 | 5;
 }
 
 export function IssueCards(props: IssueCardsProps) {
@@ -46,7 +46,15 @@ export function IssueCards(props: IssueCardsProps) {
 								<Typography
 									id={titleId}
 									variant="subtitle-lg"
-									render={headingLevel === 3 ? <h3 /> : <h5 />}
+									render={
+										headingLevel === 2 ? (
+											<h2 />
+										) : headingLevel === 3 ? (
+											<h3 />
+										) : (
+											<h5 />
+										)
+									}
 									color="textPrimary"
 								>
 									{issue.id}

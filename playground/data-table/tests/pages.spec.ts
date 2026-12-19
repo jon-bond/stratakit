@@ -192,6 +192,7 @@ test("the playground index links to each prototype and back", async ({
 		{ card: "Filters", heading: "Filters: what we found" },
 		{ card: "Search", heading: "Search dialog" },
 		{ card: "Contextual search", heading: "Contextual search" },
+		{ card: "Issue tracker", heading: "Issues" },
 	]) {
 		await expect(
 			page.getByRole("article").filter({ hasText: card }).first(),

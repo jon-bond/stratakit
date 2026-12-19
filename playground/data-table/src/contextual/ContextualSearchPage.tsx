@@ -113,7 +113,9 @@ export function ContextualSearchPage() {
 				places in the model tree, or the whole project. Each keeps its own
 				words, and nothing from the project changes the table until you say so.
 				Compare it with the <Link href="#/search">Search dialog</Link>, which
-				searches clashes. Fictional data.
+				searches clashes. Open the{" "}
+				<Link href="#/collections">full-page issue tracker</Link> to filter the
+				same fictional issues beside the table.
 			</PageHeader>
 			<section aria-label="Prototype" className={appStyles.question}>
 				{/* This product's collection holds issues, so it brings their icon. */}
