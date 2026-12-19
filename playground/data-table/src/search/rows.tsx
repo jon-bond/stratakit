@@ -11,13 +11,11 @@ import { svgDocument } from "@stratakit/icons/document";
 import { svgLocation } from "@stratakit/icons/location";
 import { svgSavedViews } from "@stratakit/icons/saved-views";
 import { Icon } from "@stratakit/mui";
-import { clashFields, matchesClash } from "../filters/clashes.ts";
+import { clashFields } from "../filters/clashes.ts";
 import {
-	documents,
+	findInProject,
 	getItemKey,
 	isInPlace,
-	matchesName,
-	places,
 	projectClashes,
 	savedViews,
 } from "./project.ts";
@@ -112,17 +110,6 @@ export function getItemRow(item: Item, options: ItemRowOptions): Row {
 			};
 		}
 	}
-}
-
-/** Everything in the project that matches the words. With no words, everything. */
-export function findInProject(words: string) {
-	return {
-		places: places.filter((place) => matchesName(place, words)),
-		clashes: words
-			? projectClashes.filter((clash) => matchesClash(clash, words))
-			: projectClashes,
-		documents: documents.filter((document) => matchesName(document, words)),
-	};
 }
 
 interface AllRowsOptions {

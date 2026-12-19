@@ -12,11 +12,13 @@ import Tabs from "@mui/material/Tabs";
 import { svgArrowLeft } from "@stratakit/icons/arrow-left";
 import { svgArrowRight } from "@stratakit/icons/arrow-right";
 import { svgFilterLarge } from "@stratakit/icons/filter";
+import { svgFindLarge } from "@stratakit/icons/find";
 import { svgMoon } from "@stratakit/icons/moon";
 import { svgSearchLarge } from "@stratakit/icons/search";
 import { svgSun } from "@stratakit/icons/sun";
 import { svgTableLarge } from "@stratakit/icons/table";
 import { Icon } from "@stratakit/mui";
+import { ContextualSearchPage } from "./contextual/ContextualSearchPage.tsx";
 import { AskPage } from "./filters/AskPage.tsx";
 import { FilterChoicesPage } from "./filters/ChoicesPage.tsx";
 import { DiscoveryPage } from "./filters/DiscoveryPage.tsx";
@@ -74,6 +76,17 @@ const sections: Section[] = [
 		pages: [
 			{ hash: "#/search", label: "Search dialog", Page: SearchDialogPage },
 			{ hash: "#/search/choices", label: "Choices", Page: SearchChoicesPage },
+		],
+	},
+	{
+		label: "Contextual search",
+		icon: svgFindLarge,
+		pages: [
+			{
+				hash: "#/contextual-search",
+				label: "Contextual search",
+				Page: ContextualSearchPage,
+			},
 		],
 	},
 ];

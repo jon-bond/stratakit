@@ -25,14 +25,13 @@ import {
 	describeValues,
 	useCollectionFilters,
 } from "../filters/useCollectionFilters.ts";
-import { documentFields, matchesName, projectName } from "./project.ts";
 import {
-	countOf,
+	documentFields,
 	findInProject,
-	getAllRows,
-	getItemRow,
-	Key,
-} from "./rows.tsx";
+	matchesName,
+	projectName,
+} from "./project.ts";
+import { countOf, getAllRows, getItemRow, Key } from "./rows.tsx";
 import { SearchBox } from "./SearchBox.tsx";
 import { completeSlash, parseSlash } from "./slash.ts";
 

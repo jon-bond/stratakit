@@ -129,6 +129,19 @@
 	border-block-start: 1px solid var(--stratakit-color-border-neutral-muted);
 }
 
+/* A name on two lines makes the bar taller, not the name cut off. */
+.nav [class~="MuiBottomNavigation-root"] {
+	block-size: auto;
+	min-block-size: 3.5rem;
+}
+
+/* Four links share 320px: each may be narrower than the theme's 80px. */
+.nav [class~="MuiBottomNavigationAction-root"] {
+	min-inline-size: 0;
+	padding-block: var(--stratakit-space-200);
+	padding-inline: var(--stratakit-space-100);
+}
+
 .pageHeader {
 	display: grid;
 	gap: var(--stratakit-space-200);

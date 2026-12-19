@@ -4,6 +4,8 @@
  *--------------------------------------------------------------------------------------------*/
 // What the search can find. Apart from the Filters data on purpose: that has no
 // documents, and keeps South span empty to show an empty place.
+import { matchesClash } from "../filters/clashes.ts";
+
 import type { Clash } from "../filters/clashes.ts";
 import type {
 	Conditions,
@@ -166,6 +168,17 @@ export const documentFields: FilterField<ProjectDocument>[] = [
 
 export const matchesName = (item: { name: string }, search: string) =>
 	item.name.toLowerCase().includes(search.toLowerCase());
+
+/** Everything in the project that matches the words. With no words, everything. */
+export function findInProject(words: string) {
+	return {
+		places: places.filter((place) => matchesName(place, words)),
+		clashes: words
+			? projectClashes.filter((clash) => matchesClash(clash, words))
+			: projectClashes,
+		documents: documents.filter((document) => matchesName(document, words)),
+	};
+}
 
 // ----------------------------------------------------------------------------
 
