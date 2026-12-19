@@ -5,7 +5,8 @@
 .workspace {
 	display: flex;
 	flex-direction: column;
-	block-size: 100dvh;
+	flex: 1;
+	min-block-size: 0;
 	background: var(--stratakit-color-bg-page-base);
 	color: var(--stratakit-color-text-neutral-primary);
 	font-size: var(--stratakit-font-size-body-md);
