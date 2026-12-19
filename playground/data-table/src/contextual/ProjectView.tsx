@@ -24,7 +24,7 @@ import {
 import { describeValues, getChosen } from "../filters/useCollectionFilters.ts";
 import { getItemKey, projectName } from "../search/project.ts";
 import { countOf, getItemRow, Key } from "../search/rows.tsx";
-import { renderContextField } from "./ContextResults.tsx";
+import { contextFilterTabs, renderContextField } from "./ContextResults.tsx";
 import {
 	countInPlace,
 	getAssignee,
@@ -32,7 +32,7 @@ import {
 	planTransfer,
 	revealClash,
 } from "./model.ts";
-import { handleRowKeys, SettledStatus } from "./shared.tsx";
+import { handleRowKeys, SettledStatus, TargetIcon } from "./shared.tsx";
 
 import type { Clash } from "../filters/clashes.ts";
 import type { CollectionFilters } from "../filters/useCollectionFilters.ts";
@@ -152,8 +152,9 @@ export function ProjectView(props: ProjectViewProps) {
 						id={titleId}
 						variant="subtitle-md"
 						render={<h2 />}
-						className={appStyles.heading}
+						className={`${appStyles.heading} ${styles.iconTitle}`}
 					>
+						<TargetIcon target="project" />
 						Project results
 					</Typography>
 					<Typography data-count="project">{countText}</Typography>
@@ -215,6 +216,7 @@ export function ProjectView(props: ProjectViewProps) {
 									{isClashes && (
 										<div className={styles.draftTools}>
 											<QuickFilter
+												control="switch"
 												label="Open only"
 												filters={draft}
 												fieldId="status"
@@ -226,6 +228,7 @@ export function ProjectView(props: ProjectViewProps) {
 												filters={draft}
 												countText={draftCount}
 												renderField={renderField}
+												tabs={contextFilterTabs}
 											/>
 										</div>
 									)}

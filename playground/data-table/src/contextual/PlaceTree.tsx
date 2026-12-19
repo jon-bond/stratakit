@@ -15,7 +15,7 @@ import { svgChevronRight } from "@stratakit/icons/chevron-right";
 import { Icon } from "@stratakit/mui";
 import { countOf } from "../search/rows.tsx";
 import { countInPlace, findPlaces, getDepth } from "./model.ts";
-import { handleRowKeys, SettledStatus } from "./shared.tsx";
+import { handleRowKeys, SettledStatus, TargetIcon } from "./shared.tsx";
 
 import type { CollectionState } from "./model.ts";
 
@@ -90,15 +90,19 @@ export function PlaceTree(props: PlaceTreeProps) {
 						onClick={() => onExpandedChange(!expanded)}
 						className={styles.treeToggle}
 					>
-						Places: {current.scope}
+						<span className={styles.iconTitle}>
+							<TargetIcon target="places" />
+							Places: {current.scope}
+						</span>
 					</Button>
 				) : (
 					<Typography
 						id={titleId}
 						variant="subtitle-md"
 						render={<h2 />}
-						className={appStyles.heading}
+						className={`${appStyles.heading} ${styles.iconTitle}`}
 					>
+						<TargetIcon target="places" />
 						Places
 					</Typography>
 				)}

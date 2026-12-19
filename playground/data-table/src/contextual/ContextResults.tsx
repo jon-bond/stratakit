@@ -37,10 +37,11 @@ import {
 	sortClashes,
 	sorts,
 } from "./model.ts";
-import { SettledStatus } from "./shared.tsx";
+import { SettledStatus, TargetIcon } from "./shared.tsx";
 
 import type { Layout } from "../filters/ClashResults.tsx";
 import type { Clash } from "../filters/clashes.ts";
+import type { FilterTab } from "../filters/FilterBar.tsx";
 import type {
 	CollectionFilters,
 	FilterField,
@@ -58,6 +59,20 @@ export const describeTableCount = (filters: CollectionFilters<Clash>) =>
 		: `0 clashes in ${filters.scope}`;
 
 /** Assigned to has a search of its own. Every other field is a checklist. */
+/** As on the Filter bar page: the list of people has a tab of its own. */
+export const contextFilterTabs: FilterTab[] = [
+	{
+		label: "Filter by",
+		title: "Filter clashes by",
+		fieldIds: ["status", "type"],
+	},
+	{
+		label: "Assigned to",
+		title: "Filter clashes by assigned",
+		fieldIds: ["assignee"],
+	},
+];
+
 export const renderContextField =
 	(filters: CollectionFilters<Clash>) => (field: FilterField<Clash>) =>
 		field.id === assigneeFieldId ? (
@@ -65,6 +80,8 @@ export const renderContextField =
 		) : undefined;
 
 interface ContextResultsProps {
+	/** The product's icon for its collection. A table, if it has none. */
+	collectionIcon?: string;
 	/** Collection whose matching records and conditions are displayed. */
 	filters: CollectionFilters<Clash>;
 	/** Field that orders all matching clashes. */
@@ -100,6 +117,7 @@ export function ContextResults(props: ContextResultsProps) {
 		onEditSearch,
 		projectCount,
 		onCarry,
+		collectionIcon,
 	} = props;
 	const titleId = React.useId();
 	const filterButtonRef = React.useRef<HTMLButtonElement>(null);
@@ -121,8 +139,9 @@ export function ContextResults(props: ContextResultsProps) {
 						tabIndex={-1}
 						variant="subtitle-md"
 						render={<h2 />}
-						className={`${appStyles.heading} ${filterStyles.title}`}
+						className={`${appStyles.heading} ${filterStyles.title} ${styles.iconTitle}`}
 					>
+						<TargetIcon target="clashes" collectionIcon={collectionIcon} />
 						Clash results
 					</Typography>
 					<Typography data-count="clashes" className={filterStyles.countLine}>
@@ -145,6 +164,7 @@ export function ContextResults(props: ContextResultsProps) {
 				</div>
 				<div className={`${filterStyles.tools} ${filterStyles.toolsEnd}`}>
 					<QuickFilter
+						control="switch"
 						label="Open only"
 						filters={filters}
 						fieldId="status"
@@ -169,6 +189,7 @@ export function ContextResults(props: ContextResultsProps) {
 						filters={filters}
 						countText={countText}
 						renderField={renderField}
+						tabs={contextFilterTabs}
 					/>
 					<LayoutSwitch
 						labels="icons"

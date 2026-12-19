@@ -26,6 +26,12 @@
 	gap: var(--stratakit-space-100) var(--stratakit-space-200);
 }
 
+/* Pulled back by its own padding, so the name stays in line with the titles below. */
+.projectName {
+	margin-inline-start: calc(-1 * var(--stratakit-space-200));
+	font-weight: 600;
+}
+
 .body {
 	min-block-size: 34rem;
 }
@@ -121,6 +127,20 @@
 .pickerOption {
 	display: grid;
 	white-space: normal;
+}
+
+/* The picker's options have two lines of text, and the icon sits beside both. */
+.pickerItem {
+	display: flex;
+	align-items: center;
+	gap: var(--stratakit-space-300);
+}
+
+/* A title with its target's icon in front. */
+.iconTitle {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--stratakit-space-200);
 }
 
 .sheet {

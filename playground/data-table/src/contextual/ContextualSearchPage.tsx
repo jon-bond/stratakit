@@ -3,6 +3,7 @@
  * See LICENSE.md in the project root for license terms and full copyright notice.
  *--------------------------------------------------------------------------------------------*/
 import Link from "@mui/material/Link";
+import { svgClash } from "@stratakit/icons/clash";
 import { NotesGrid } from "../Notes.tsx";
 import { PageHeader } from "../pages.tsx";
 import { ContextualSearch } from "./ContextualSearch.tsx";
@@ -37,7 +38,7 @@ const notes = {
 	undecided: [
 		{
 			title: "Does clicking the project's name choose Project?",
-			text: "Now: no. Only the picker, ⌘K and “Search this project” do. The tree and the clashes are the only sections that set the target.",
+			text: "Now: yes, as a trial. The name is a button that opens Project, as the picker and ⌘K do. In a product where the name is a link to the project's home, it could not also do this.",
 		},
 		{
 			title:
@@ -95,7 +96,8 @@ export function ContextualSearchPage() {
 				Fictional data.
 			</PageHeader>
 			<section aria-label="Prototype" className={appStyles.question}>
-				<ContextualSearch shortcuts />
+				{/* This product's collection holds clashes, so it brings their icon. */}
+				<ContextualSearch shortcuts collectionIcon={svgClash} />
 			</section>
 			<NotesGrid
 				shownTitle="Things to try"

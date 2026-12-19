@@ -10,6 +10,7 @@ import Chip from "@mui/material/Chip";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import IconButton from "@mui/material/IconButton";
 import InputAdornment from "@mui/material/InputAdornment";
+import Switch from "@mui/material/Switch";
 import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
 import TextField from "@mui/material/TextField";
@@ -193,6 +194,8 @@ interface QuickFilterProps<T> {
 	filters: CollectionFilters<T>;
 	fieldId: string;
 	value: string;
+	/** A switch reads as on or off at once. A checkbox, unless asked. */
+	control?: "checkbox" | "switch";
 }
 
 /**
@@ -200,18 +203,20 @@ interface QuickFilterProps<T> {
  * the field has exactly this value, however that came about.
  */
 export function QuickFilter<T>(props: QuickFilterProps<T>) {
-	const { label, filters, fieldId, value } = props;
+	const { label, filters, fieldId, value, control = "checkbox" } = props;
 	const chosen = getChosen(filters.conditions, fieldId);
 	const checked = chosen.length === 1 && chosen[0] === value;
+	const onChange = () => filters.setValues(fieldId, checked ? [] : [value]);
 	return (
 		<FormControlLabel
 			className={styles.quickFilter}
 			label={label}
 			control={
-				<Checkbox
-					checked={checked}
-					onChange={() => filters.setValues(fieldId, checked ? [] : [value])}
-				/>
+				control === "switch" ? (
+					<Switch checked={checked} onChange={onChange} />
+				) : (
+					<Checkbox checked={checked} onChange={onChange} />
+				)
 			}
 		/>
 	);
