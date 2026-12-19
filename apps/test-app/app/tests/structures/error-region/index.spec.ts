@@ -53,6 +53,9 @@ test.describe("@a11y", () => {
 		const disclosure = page.getByRole("button");
 		await disclosure.click();
 
+		// Wait for the fade-in to finish, because axe measures contrast as rendered.
+		await expect(page.getByRole("dialog")).toHaveCSS("opacity", "1");
+
 		const axe = new AxeBuilder({ page });
 		const accessibilityScan = await axe.analyze();
 		expect(accessibilityScan.violations).toEqual([]);
