@@ -36,23 +36,41 @@ export type IssueColumnId =
 	| "usersAffected"
 	| "highPriority";
 
+const columnLabels: Record<IssueColumnId, string> = {
+	id: "ID",
+	title: "Title",
+	status: "Status",
+	assignee: "Assigned to",
+	opened: "Open date",
+	usersAffected: "Users affected",
+	highPriority: "High priority",
+};
+
+/** Every column in the table's order, for a control that shows and hides them. */
+export const issueColumns = Object.entries(columnLabels).map(([id, label]) => ({
+	id: id as IssueColumnId,
+	label,
+}));
+
 const features = tableFeatures({});
 const columnHelper = createColumnHelper<typeof features, Issue>();
 const columns = columnHelper.columns([
-	columnHelper.accessor("id", { header: "ID" }),
-	columnHelper.accessor("title", { header: "Title" }),
-	columnHelper.accessor("status", { header: "Status" }),
+	columnHelper.accessor("id", { header: columnLabels.id }),
+	columnHelper.accessor("title", { header: columnLabels.title }),
+	columnHelper.accessor("status", { header: columnLabels.status }),
 	columnHelper.accessor("assignee", {
-		header: "Assigned to",
+		header: columnLabels.assignee,
 		cell: (info) => <AssigneeCell id={info.getValue()} />,
 	}),
 	columnHelper.accessor("opened", {
-		header: "Open date",
+		header: columnLabels.opened,
 		cell: (info) => formatDate(info.getValue()),
 	}),
-	columnHelper.accessor("usersAffected", { header: "Users affected" }),
+	columnHelper.accessor("usersAffected", {
+		header: columnLabels.usersAffected,
+	}),
 	columnHelper.accessor("highPriority", {
-		header: "High priority",
+		header: columnLabels.highPriority,
 		cell: (info) => (info.getValue() ? "Yes" : "No"),
 	}),
 ]);

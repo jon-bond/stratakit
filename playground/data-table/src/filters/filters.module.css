@@ -200,11 +200,19 @@
 }
 
 .popover {
+	position: relative;
 	display: grid;
 	gap: var(--stratakit-space-400);
 	min-inline-size: 11rem;
 	max-inline-size: 18rem;
 	padding: var(--stratakit-space-400);
+}
+
+/* In the corner, on the line of the field's name, so it takes no room of its own. */
+.popoverClose {
+	position: absolute;
+	inset-block-start: var(--stratakit-space-200);
+	inset-inline-end: var(--stratakit-space-200);
 }
 
 /* At the bottom it would hang 1px past the content, and add a scroll bar. */
@@ -225,27 +233,58 @@
 	}
 }
 
-.filterTabList {
-	padding-block-start: var(--stratakit-space-200);
-	padding-inline: var(--stratakit-space-200);
+/* The tabs and the close button, with one line under both. */
+.filterTabRow {
+	display: flex;
+	align-items: center;
+	padding-inline-end: var(--stratakit-space-200);
 	box-shadow: inset 0 -1px 0 var(--stratakit-color-border-neutral-muted);
 }
 
-.filterTabPanel {
-	display: grid;
-	gap: var(--stratakit-space-200);
-	padding: var(--_inset) var(--_inset) 0;
+.filterTabList {
+	flex: 1;
+	min-inline-size: 0;
+	padding-block-start: var(--stratakit-space-200);
+	padding-inline: var(--stratakit-space-200);
 }
 
-/* Side by side while they fit, each at least as wide as the design's columns. */
+.filterTabPanels {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.filterTabPanel {
+	grid-area: 1 / 1;
+	display: grid;
+	align-content: start;
+	gap: var(--stratakit-space-200);
+	padding: var(--_inset) var(--_inset) 0;
+
+	/* Out of sight, focus order and the accessibility tree, but still has a size. */
+	&:where([data-selected="false"]) {
+		visibility: hidden;
+	}
+}
+
+/* The buttons share one place, as the panels do. */
+.popoverActions {
+	display: grid;
+	justify-items: start;
+
+	> * {
+		grid-area: 1 / 1;
+	}
+
+	> :where([data-selected="false"]) {
+		visibility: hidden;
+	}
+}
+
+/* Side by side while they fit, each only as wide as its options. */
 .filterColumns {
 	display: flex;
 	flex-wrap: wrap;
-	gap: var(--stratakit-space-400) var(--stratakit-space-600);
-
-	> * {
-		min-inline-size: 130px;
-	}
+	gap: var(--stratakit-space-400);
 
 	/* Stacked, like the checklist beside them. */
 	[role="radiogroup"] {
@@ -256,6 +295,21 @@
 		padding-block-end: var(--stratakit-space-100);
 		color: var(--stratakit-color-text-neutral-secondary);
 	}
+}
+
+/* Takes the width the other tabs set, and never widens the popover for its own text. */
+.filterSingle,
+.columnsNote {
+	contain: inline-size;
+}
+
+/* Four rows, so it is no taller than the filters beside it. */
+.columnChoices {
+	display: grid;
+	grid-auto-flow: column;
+	grid-template-rows: repeat(4, auto);
+	justify-content: start;
+	column-gap: var(--stratakit-space-600);
 }
 
 /* The title above names the one field, so its legend is for screen readers only. */

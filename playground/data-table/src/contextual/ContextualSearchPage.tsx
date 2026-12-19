@@ -3,7 +3,7 @@
  * See LICENSE.md in the project root for license terms and full copyright notice.
  *--------------------------------------------------------------------------------------------*/
 import Link from "@mui/material/Link";
-import { svgClash } from "@stratakit/icons/clash";
+import { svgIssue } from "@stratakit/icons/issue";
 import { NotesGrid } from "../Notes.tsx";
 import { PageHeader } from "../pages.tsx";
 import { ContextualSearch } from "./ContextualSearch.tsx";
@@ -14,21 +14,25 @@ const notes = {
 	shown: [
 		{
 			title: "Type “deck” for each target",
-			text: "The table starts in North span with Open only on. Clashes finds 0 open clashes, Places finds 2 places and Project finds 4 results.",
+			text: "The table starts in North span with Open only on. Issues finds 0 open issues, Places finds 2 places and Project finds 5 results.",
 		},
 		{
-			title: "In Project, press C-102, then Escape twice",
-			text: "The preview says Status hides it, because it is resolved. Escape closes the preview, then goes back to the table, which is as you left it.",
+			title: "In Project, press I-124, then Escape twice",
+			text: "The preview says Status hides it, because it is closed. Escape closes the preview, then goes back to the table, which is as you left it.",
 		},
 		{
 			title:
-				"Type different words for Places and Clashes, then move between them",
+				"Type different words for Places and Issues, then move between them",
 			text: "Click in a section or Tab into it. The picker follows you, each target shows its own words, and the rows change only when you type or pick.",
 		},
 		{
 			title:
-				"Search the project for “drain”, turn on Open only, then press Show 2 in table",
-			text: "The summary says the place moves up to Riverside bridge before you press. The table then shows C-101 and C-201, and Undo puts back the place, search and filters.",
+				"Search the project for “miss”, turn on Open only, then press Show 2 in table",
+			text: "The summary says the place moves up to Riverside bridge before you press. The table then shows I-122 and I-130, and Undo puts back the place, search and filters.",
+		},
+		{
+			title: "Press Filter, open the Columns tab, then untick Status",
+			text: "The column goes, and the rows stay the same: the Status filter still applies, and Open only stays on. Show all columns brings it back.",
 		},
 		{
 			title: "Press ⌘F or Ctrl+F, then press it again",
@@ -55,18 +59,34 @@ const notes = {
 		},
 		{
 			title: "What does Enter do in the field?",
-			text: "Now: for Places and Project it moves to the first result, and nothing changes until you press that. For Clashes the rows already follow the words.",
+			text: "Now: for Places and Project it moves to the first result, and nothing changes until you press that. For Issues the rows already follow the words.",
 		},
 		{
 			title: "How long does Undo stay?",
 			text: "Now: until you close it, or change the place, search or filters yourself.",
 		},
 		{
-			title: "Are Assigned to and Sort right for clashes?",
-			text: "Both were added to try this: a filter with a search inside it, and an order for a handoff to keep. The names are made up.",
+			title: "Do issues belong to a place?",
+			text: "Now: yes, each has a made-up place, so the tree has something to narrow. The table has the same seven columns as the Filter bar page, and none of them is the place.",
 		},
 		{
-			title: "Should Shift+Tab from the clashes keep Clashes as the target?",
+			title: "Is the order of each sort right?",
+			text: "Now: newest first for Open date, most first for Users affected, and high priority first. The others go up from A or the first status.",
+		},
+		{
+			title: "Do hidden columns apply to cards and the list too?",
+			text: "Now: no, only to the table, and the Columns tab is there only with it. The choice is kept when you change layout, but not when you reload the page.",
+		},
+		{
+			title: "Will people look for columns under Filter?",
+			text: "Now: Columns is a tab there, which keeps the bar short. Nothing in the bar says that columns are hidden, because the number on Filter counts only filters.",
+		},
+		{
+			title: "Can the ID column be hidden?",
+			text: "Now: no. It names each row for screen readers, so its box is always ticked.",
+		},
+		{
+			title: "Should Shift+Tab from the issues keep Issues as the target?",
 			text: "Now: no. Going back to the field passes through the tree, so the field arrives on Places. Tab forward from the field goes the same way.",
 		},
 		{
@@ -74,8 +94,8 @@ const notes = {
 			text: "Now: no, it scrolls away with the project's name. The picker always shows its target in words, but pinning the field would take a fifth of a small screen.",
 		},
 		{
-			title: "When several things hide a clash, is one button right?",
-			text: "Now: yes. The preview lists each reason, and one button changes the place, clears the search or removes that one filter, as needed, so the clash is always shown. Undo puts all of it back.",
+			title: "When several things hide an issue, is one button right?",
+			text: "Now: yes. The preview lists each reason, and one button changes the place, clears the search or removes that one filter, as needed, so the issue is always shown. Undo puts all of it back.",
 		},
 		{
 			title: "Who runs the screen reader test?",
@@ -89,15 +109,15 @@ export function ContextualSearchPage() {
 	return (
 		<>
 			<PageHeader title="Contextual search">
-				One field searches the section you are in: the clashes in this place,
-				the places in the model tree, or the whole project. Each keeps its own
+				One field searches the section you are in: the issues in this place, the
+				places in the model tree, or the whole project. Each keeps its own
 				words, and nothing from the project changes the table until you say so.
-				Compare it with the <Link href="#/search">Search dialog</Link>.
-				Fictional data.
+				Compare it with the <Link href="#/search">Search dialog</Link>, which
+				searches clashes. Fictional data.
 			</PageHeader>
 			<section aria-label="Prototype" className={appStyles.question}>
-				{/* This product's collection holds clashes, so it brings their icon. */}
-				<ContextualSearch shortcuts collectionIcon={svgClash} />
+				{/* This product's collection holds issues, so it brings their icon. */}
+				<ContextualSearch shortcuts collectionIcon={svgIssue} />
 			</section>
 			<NotesGrid
 				shownTitle="Things to try"

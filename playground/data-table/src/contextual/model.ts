@@ -4,22 +4,29 @@
  *--------------------------------------------------------------------------------------------*/
 // What the one search field knows, apart from the page. No React and no styles,
 // so the tests can run it without a browser.
-import { clashFields, matchesClash } from "../filters/clashes.ts";
+import {
+	describeAccount,
+	getAccount,
+	issueFields,
+	matchesIssue,
+	statuses,
+} from "../filters/issues.ts";
 import {
 	applyConditions,
 	describeValues,
 	withValues,
 } from "../filters/useCollectionFilters.ts";
+import { matchesName, places } from "../search/project.ts";
 import {
 	findInProject,
-	findPlaceFor,
-	isInPlace,
-	matchesName,
-	places,
-	projectClashes,
-} from "../search/project.ts";
+	findPlaceForIssues,
+	getIssuePlace,
+	isIssueInPlace,
+	projectIssues,
+} from "./project.ts";
 
-import type { Clash } from "../filters/clashes.ts";
+import type { IssueColumnId } from "../filters/IssueTable.tsx";
+import type { Issue } from "../filters/issues.ts";
 import type {
 	Conditions,
 	FilterField,
@@ -30,7 +37,7 @@ import type { Place } from "../search/project.ts";
 // Targets
 
 /** What the next search covers. */
-export type Target = "project" | "places" | "clashes";
+export type Target = "project" | "places" | "issues";
 
 /** A target that belongs to a section of the page. The project has no section. */
 export type LocalTarget = Exclude<Target, "project">;
@@ -38,17 +45,17 @@ export type LocalTarget = Exclude<Target, "project">;
 export const targetLabels: Record<Target, string> = {
 	project: "Project",
 	places: "Places",
-	clashes: "Clashes",
+	issues: "Issues",
 };
 
-export const targetOrder: Target[] = ["clashes", "places", "project"];
+export const targetOrder: Target[] = ["issues", "places", "project"];
 
 export interface SearchState {
 	target: Target;
 	/** The section that was used last, which ⌘F and Escape go back to. */
 	local: LocalTarget;
 	/**
-	 * The words for the project and for places. The words for clashes aren't
+	 * The words for the project and for places. The words for issues aren't
 	 * here: they are the table's own search, so there is only ever one copy.
 	 */
 	texts: { project: string; places: string };
@@ -57,8 +64,8 @@ export interface SearchState {
 }
 
 export const initialSearchState: SearchState = {
-	target: "clashes",
-	local: "clashes",
+	target: "issues",
+	local: "issues",
 	texts: { project: "", places: "" },
 	previewKey: null,
 };
@@ -116,39 +123,13 @@ export function searchReducer(
 // ----------------------------------------------------------------------------
 // The collection
 
-/** Fictional names. The shared clashes have no assignee, so it is looked up here. */
-const assignees: Record<string, string> = {
-	"C-101": "Jane Doe",
-	"C-102": "Hugo Adler",
-	"C-103": "Lena Fofana",
-	"C-104": "Jane Doe",
-	"C-105": "Olga Adler",
-	"C-106": "Hugo Adler",
-	"C-107": "Lena Fofana",
-	"C-108": "Janet Dorsey",
-	"C-201": "Olga Adler",
-	"C-202": "Jane Doe",
-	"C-203": "Hugo Adler",
-	"C-204": "Lena Fofana",
-	"C-205": "Janet Dorsey",
-	"C-206": "Olga Adler",
-};
+/** The name and the login, as duplicate names are told apart by login. */
+export function getAssignee(issue: Issue) {
+	const account = getAccount(issue.assignee);
+	return account ? describeAccount(account) : issue.assignee;
+}
 
-export const getAssignee = (clash: Clash) => assignees[clash.id] ?? "No one";
-
-export const assigneeFieldId = "assignee";
-
-export const collectionFields: FilterField<Clash>[] = [
-	...clashFields,
-	{
-		id: assigneeFieldId,
-		label: "Assigned to",
-		values: [...new Set(Object.values(assignees))].sort(),
-		getValue: getAssignee,
-	},
-];
-
-/** Everything that decides which clashes the table shows. */
+/** Everything that decides which issues the table shows. */
 export interface CollectionState {
 	/** The place. */
 	scope: string;
@@ -157,19 +138,17 @@ export interface CollectionState {
 }
 
 const inPlace = (path: string) =>
-	projectClashes.filter((clash) => isInPlace(clash, path));
+	projectIssues.filter((issue) => isIssueInPlace(issue, path));
 
-const searchIn = (clashes: Clash[], search: string) => {
+const searchIn = (issues: Issue[], search: string) => {
 	const words = search.trim();
-	return words
-		? clashes.filter((clash) => matchesClash(clash, words))
-		: clashes;
+	return words ? issues.filter((issue) => matchesIssue(issue, words)) : issues;
 };
 
-const filterBy = (clashes: Clash[], conditions: Conditions) =>
-	applyConditions({ records: clashes, fields: collectionFields, conditions });
+const filterBy = (issues: Issue[], conditions: Conditions) =>
+	applyConditions({ records: issues, fields: issueFields, conditions });
 
-/** The clashes the table shows. The same rule as `useCollectionFilters`. */
+/** The issues the table shows. The same rule as `useCollectionFilters`. */
 export const getMatches = (state: CollectionState) =>
 	filterBy(searchIn(inPlace(state.scope), state.search), state.conditions);
 
@@ -189,17 +168,17 @@ export const findPlaces = (words: string): Place[] =>
 export const getDepth = (place: Place) =>
 	place.where ? place.where.split(" / ").length : 0;
 
-/** How many places, clashes and documents the project has for the words. */
+/** How many places, issues and documents the project has for the words. */
 export function countInProject(
 	words: string,
-	/** The ticks on the project's clashes, so an offer counts what will be listed. */
+	/** The ticks on the project's issues, so an offer counts what will be listed. */
 	draft: Conditions = {},
 ) {
 	if (!words) return 0;
 	const found = findInProject(words);
 	return (
 		found.places.length +
-		filterBy(found.clashes, draft).length +
+		filterBy(found.issues, draft).length +
 		found.documents.length
 	);
 }
@@ -209,7 +188,7 @@ export function countInProject(
 
 export type NoMatches =
 	/** Taking one filter off is enough. */
-	| { cause: "filter"; field: FilterField<Clash>; count: number }
+	| { cause: "filter"; field: FilterField<Issue>; count: number }
 	/** No single filter is to blame, but together they hide what the search finds. */
 	| { cause: "filters"; count: number }
 	/** The search finds nothing in this place, whatever the filters. */
@@ -218,7 +197,7 @@ export type NoMatches =
 	| { cause: "both"; count: number }
 	| { cause: "place" };
 
-/** Why the table is empty, and how many clashes the smallest change gives back. */
+/** Why the table is empty, and how many issues the smallest change gives back. */
 export function explainNoMatches(state: CollectionState): NoMatches {
 	const here = inPlace(state.scope);
 	if (!here.length) return { cause: "place" };
@@ -230,7 +209,7 @@ export function explainNoMatches(state: CollectionState): NoMatches {
 			? { cause: "search", count }
 			: { cause: "both", count: here.length };
 	}
-	for (const field of collectionFields) {
+	for (const field of issueFields) {
 		if (!state.conditions[field.id]) continue;
 		const count = filterBy(
 			searched,
@@ -248,32 +227,34 @@ export function explainNoMatches(state: CollectionState): NoMatches {
 export type HiddenBy =
 	| { cause: "place" }
 	| { cause: "search" }
-	| { cause: "filter"; field: FilterField<Clash> };
+	| { cause: "filter"; field: FilterField<Issue> };
 
-/** The first thing that keeps a clash out of the table, or null when it is there. */
+/** The first thing that keeps an issue out of the table, or null when it is there. */
 export function findWhatHides(
-	clash: Clash,
+	issue: Issue,
 	state: CollectionState,
 ): HiddenBy | null {
-	if (!isInPlace(clash, state.scope)) return { cause: "place" };
-	if (!searchIn([clash], state.search).length) return { cause: "search" };
-	const field = collectionFields.find(
-		({ id, getValue }) =>
-			state.conditions[id] && !state.conditions[id].includes(getValue(clash)),
+	if (!isIssueInPlace(issue, state.scope)) return { cause: "place" };
+	if (!searchIn([issue], state.search).length) return { cause: "search" };
+	// The table's own rule, one field at a time: a date isn't matched by value.
+	const field = issueFields.find(
+		({ id }) =>
+			state.conditions[id] &&
+			!filterBy([issue], { [id]: state.conditions[id] }).length,
 	);
 	return field ? { cause: "filter", field } : null;
 }
 
-/** The state with the one thing that hides a clash taken away. */
+/** The state with the one thing that hides an issue taken away. */
 export function withoutWhatHides(opts: {
-	clash: Clash;
+	issue: Issue;
 	hiddenBy: HiddenBy;
 	state: CollectionState;
 }): CollectionState {
-	const { clash, hiddenBy, state } = opts;
+	const { issue, hiddenBy, state } = opts;
 	switch (hiddenBy.cause) {
 		case "place":
-			return { ...state, scope: clash.span };
+			return { ...state, scope: getIssuePlace(issue) };
 		case "search":
 			return { ...state, search: "" };
 		case "filter":
@@ -289,20 +270,20 @@ export function withoutWhatHides(opts: {
 }
 
 /**
- * Everything that keeps a clash out of the table, in the order it is found, and
+ * Everything that keeps an issue out of the table, in the order it is found, and
  * the state with all of it taken away. Taking away only the first could leave a
- * table that still doesn't have the clash.
+ * table that still doesn't have the issue.
  */
-export function revealClash(clash: Clash, state: CollectionState) {
+export function revealIssue(issue: Issue, state: CollectionState) {
 	const causes: HiddenBy[] = [];
 	let next = state;
 	for (
-		let hiddenBy = findWhatHides(clash, next);
+		let hiddenBy = findWhatHides(issue, next);
 		hiddenBy;
-		hiddenBy = findWhatHides(clash, next)
+		hiddenBy = findWhatHides(issue, next)
 	) {
 		causes.push(hiddenBy);
-		next = withoutWhatHides({ clash, hiddenBy, state: next });
+		next = withoutWhatHides({ issue, hiddenBy, state: next });
 	}
 	return { causes, next };
 }
@@ -319,7 +300,7 @@ export interface TransferLine {
 
 export interface Transfer {
 	next: CollectionState;
-	matches: Clash[];
+	matches: Issue[];
 	lines: TransferLine[];
 }
 
@@ -333,10 +314,10 @@ export function planTransfer(opts: {
 	current: CollectionState;
 }): Transfer {
 	const { words, draft, current } = opts;
-	const matches = filterBy(findInProject(words).clashes, draft);
+	const matches = filterBy(findInProject(words).issues, draft);
 	const next: CollectionState = {
 		scope: matches.length
-			? findPlaceFor(matches, current.scope)
+			? findPlaceForIssues(matches, current.scope)
 			: current.scope,
 		search: words,
 		conditions: draft,
@@ -362,7 +343,7 @@ export function compareStates(
 			before.search.trim() || "None",
 			after.search.trim() || "None",
 		),
-		...collectionFields
+		...issueFields
 			.filter(({ id }) => before.conditions[id] || after.conditions[id])
 			.map((field) =>
 				line(
@@ -393,31 +374,57 @@ export function describeChanges(lines: TransferLine[]) {
 // ----------------------------------------------------------------------------
 // Sort
 
-export const sorts = [
-	{ id: "id", label: "ID", getValue: (clash: Clash) => clash.id },
+export type SortId = IssueColumnId;
+
+interface Sort {
+	id: SortId;
+	label: string;
+	compare: (a: Issue, b: Issue) => number;
+}
+
+/** One for each column. What needs attention first comes first. */
+export const sorts: Sort[] = [
+	{ id: "id", label: "ID", compare: (a, b) => a.id.localeCompare(b.id) },
 	{
-		id: "elements",
-		label: "Element pair",
-		getValue: (clash: Clash) => clash.elements,
+		id: "title",
+		label: "Title",
+		compare: (a, b) => a.title.localeCompare(b.title),
 	},
 	{
 		id: "status",
 		label: "Status",
 		// In the order the filter lists them, not by letter.
-		getValue: (clash: Clash) =>
-			String(clashFields[0].values.indexOf(clash.status)),
+		compare: (a, b) => statuses.indexOf(a.status) - statuses.indexOf(b.status),
 	},
-	{ id: "assignee", label: "Assigned to", getValue: getAssignee },
-] as const;
+	{
+		id: "assignee",
+		label: "Assigned to",
+		// By name, as the column shows. The records hold account IDs.
+		compare: (a, b) => getAssignee(a).localeCompare(getAssignee(b)),
+	},
+	{
+		id: "opened",
+		label: "Open date",
+		// Newest first. ISO dates compare as text.
+		compare: (a, b) => b.opened.localeCompare(a.opened),
+	},
+	{
+		id: "usersAffected",
+		label: "Users affected",
+		// Most first.
+		compare: (a, b) => b.usersAffected - a.usersAffected,
+	},
+	{
+		id: "highPriority",
+		label: "High priority",
+		compare: (a, b) => Number(b.highPriority) - Number(a.highPriority),
+	},
+];
 
-export type SortId = (typeof sorts)[number]["id"];
-
-/** A new list. Clashes that tie stay in ID order. */
-export function sortClashes(clashes: Clash[], sortId: SortId) {
+/** A new list. Issues that tie stay in ID order. */
+export function sortIssues(issues: Issue[], sortId: SortId) {
 	const sort = sorts.find(({ id }) => id === sortId) ?? sorts[0];
-	return [...clashes].sort(
-		(a, b) =>
-			sort.getValue(a).localeCompare(sort.getValue(b)) ||
-			a.id.localeCompare(b.id),
+	return [...issues].sort(
+		(a, b) => sort.compare(a, b) || a.id.localeCompare(b.id),
 	);
 }

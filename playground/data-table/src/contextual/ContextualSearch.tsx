@@ -14,19 +14,13 @@ import { svgChevronRight } from "@stratakit/icons/chevron-right";
 import { svgDismiss } from "@stratakit/icons/dismiss";
 import { svgUndo } from "@stratakit/icons/undo";
 import { Icon } from "@stratakit/mui";
-import { matchesClash } from "../filters/clashes.ts";
+import { issueFields, matchesIssue } from "../filters/issues.ts";
 import { useCollectionFilters } from "../filters/useCollectionFilters.ts";
 import { isPageCovered, isShortcut } from "../filters/useFindShortcut.ts";
-import {
-	findInProject,
-	isInPlace,
-	projectClashes,
-	projectName,
-} from "../search/project.ts";
+import { projectName } from "../search/project.ts";
 import { useIsPhone } from "../search/SearchPanel.tsx";
 import { ContextResults, describeTableCount } from "./ContextResults.tsx";
 import {
-	collectionFields,
 	compareStates,
 	countInProject,
 	describeChanges,
@@ -35,10 +29,12 @@ import {
 } from "./model.ts";
 import { PlaceTree } from "./PlaceTree.tsx";
 import { ProjectView } from "./ProjectView.tsx";
+import { findInProject, isIssueInPlace, projectIssues } from "./project.ts";
 import { focusFirstRow, TargetIcon } from "./shared.tsx";
 import { TargetField } from "./TargetField.tsx";
 
 import type { Layout } from "../filters/ClashResults.tsx";
+import type { IssueColumnId } from "../filters/IssueTable.tsx";
 import type { Conditions } from "../filters/useCollectionFilters.ts";
 import type { CollectionState, LocalTarget, SortId, Target } from "./model.ts";
 
@@ -72,10 +68,10 @@ export function ContextualSearch(props: ContextualSearchProps) {
 	const { shortcuts = false, collectionIcon } = props;
 
 	const filters = useCollectionFilters({
-		records: projectClashes,
-		fields: collectionFields,
-		matchesSearch: matchesClash,
-		isInScope: isInPlace,
+		records: projectIssues,
+		fields: issueFields,
+		matchesSearch: matchesIssue,
+		isInScope: isIssueInPlace,
 		initialScope: "North span",
 		initialConditions: openOnly,
 	});
@@ -83,9 +79,10 @@ export function ContextualSearch(props: ContextualSearchProps) {
 	const { target, texts } = state;
 	const [sort, setSort] = React.useState<SortId>("id");
 	const [layout, setLayout] = React.useState<Layout>("table");
+	const [hiddenColumns, setHiddenColumns] = React.useState<IssueColumnId[]>([]);
 	const [applied, setApplied] = React.useState<Applied | null>(null);
 
-	// The project's clashes and the ticks on them. Kept here, so the draft is
+	// The project's issues and the ticks on them. Kept here, so the draft is
 	// still there after a look at the table.
 	const projectWords = texts.project.trim();
 	const found = React.useMemo(
@@ -93,9 +90,9 @@ export function ContextualSearch(props: ContextualSearchProps) {
 		[projectWords],
 	);
 	const draft = useCollectionFilters({
-		records: found.clashes,
-		fields: collectionFields,
-		matchesSearch: matchesClash,
+		records: found.issues,
+		fields: issueFields,
+		matchesSearch: matchesIssue,
 		isInScope: everywhere,
 		initialScope: projectName,
 	});
@@ -119,11 +116,11 @@ export function ContextualSearch(props: ContextualSearchProps) {
 		conditions: filters.conditions,
 	};
 
-	// The words for clashes are the table's search itself, never a copy of it.
-	const text = target === "clashes" ? filters.search : texts[target];
+	// The words for issues are the table's search itself, never a copy of it.
+	const text = target === "issues" ? filters.search : texts[target];
 	const setText = (next: string) => {
 		if (target === "places" && next.trim()) setTreeOpen(true);
-		if (target === "clashes") filters.setSearch(next);
+		if (target === "issues") filters.setSearch(next);
 		else dispatch({ type: "text", target, text: next });
 	};
 	const words = text.trim();
@@ -166,7 +163,7 @@ export function ContextualSearch(props: ContextualSearchProps) {
 	};
 
 	const focusSection = (section: string | undefined) => {
-		if (section === "clashes") titleRef.current?.focus();
+		if (section === "issues") titleRef.current?.focus();
 		else if (section === "places") {
 			(
 				treeRef.current?.querySelector<HTMLElement>("[aria-current]") ??
@@ -182,7 +179,7 @@ export function ContextualSearch(props: ContextualSearchProps) {
 		const from = returnRef.current;
 		returnRef.current = null;
 		flushSync(() => dispatch({ type: "back" }));
-		if (to === "table") focusSection("clashes");
+		if (to === "table") focusSection("issues");
 		// The sections were away while the project was shown, so they are new.
 		else if (from?.element.isConnected) from.element.focus();
 		else if (from?.section) focusSection(from.section);
@@ -201,7 +198,7 @@ export function ContextualSearch(props: ContextualSearchProps) {
 				after: next,
 				changes: describeChanges(compareStates(before, next)),
 			});
-			dispatch({ type: "target", target: "clashes" });
+			dispatch({ type: "target", target: "issues" });
 		});
 		returnRef.current = null;
 		titleRef.current?.focus();
@@ -278,7 +275,7 @@ export function ContextualSearch(props: ContextualSearchProps) {
 	};
 
 	const targetText: Record<Target, string> = {
-		clashes: `Search covers clashes in ${filters.scope}`,
+		issues: `Search covers issues in ${filters.scope}`,
 		places: "Search covers places",
 		project: `Search covers ${projectName}`,
 	};
@@ -305,7 +302,7 @@ export function ContextualSearch(props: ContextualSearchProps) {
 						{projectName}
 					</Button>
 					<Icon href={svgChevronRight} />
-					<Typography color="textSecondary">Clash review</Typography>
+					<Typography color="textSecondary">Issue review</Typography>
 				</div>
 				<TargetField
 					target={target}
@@ -376,7 +373,7 @@ export function ContextualSearch(props: ContextualSearchProps) {
 							listRef={treeRef}
 						/>
 					</div>
-					<div {...sectionProps("clashes")} className={styles.section}>
+					<div {...sectionProps("issues")} className={styles.section}>
 						<ContextResults
 							collectionIcon={collectionIcon}
 							filters={filters}
@@ -384,11 +381,11 @@ export function ContextualSearch(props: ContextualSearchProps) {
 							onSortChange={setSort}
 							layout={layout}
 							onLayoutChange={setLayout}
+							hiddenColumns={hiddenColumns}
+							onHiddenColumnsChange={setHiddenColumns}
 							titleRef={titleRef}
 							onEditSearch={() => {
-								flushSync(() =>
-									dispatch({ type: "target", target: "clashes" }),
-								);
+								flushSync(() => dispatch({ type: "target", target: "issues" }));
 								focusField();
 							}}
 							projectCount={countInProject(
@@ -424,7 +421,8 @@ export function ContextualSearch(props: ContextualSearchProps) {
 										<strong className={appStyles.heading}>
 											Showing {tableCount}.
 										</strong>{" "}
-										{applied.changes} Your sort and layout stayed the same.
+										{applied.changes} Your sort, columns and layout stayed the
+										same.
 									</Alert>
 								)
 							}

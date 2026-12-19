@@ -71,7 +71,7 @@ export function ApplyScope<T>(props: ApplyScopeProps<T>) {
 			<div className={styles.apply}>
 				{/* Screen readers get the draft count from the popover itself. */}
 				<Typography variant="body-sm" color="textSecondary" aria-hidden>
-					{draftText} Escape drops your changes.
+					{draftText} Closing drops your changes.
 				</Typography>
 				<Button
 					onClick={() => {

@@ -9,10 +9,14 @@ import FormControl from "@mui/material/FormControl";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import FormGroup from "@mui/material/FormGroup";
 import FormLabel from "@mui/material/FormLabel";
+import IconButton from "@mui/material/IconButton";
 import Popover from "@mui/material/Popover";
+import { svgDismiss } from "@stratakit/icons/dismiss";
+import { Icon } from "@stratakit/mui";
 import { PopoverCloseContext, PopoverCountContext } from "./ApplyScope.tsx";
 import { getChosen } from "./useCollectionFilters.ts";
 
+import type { PopoverActions } from "@mui/material/Popover";
 import type { CollectionFilters, FilterField } from "./useCollectionFilters.ts";
 
 import appStyles from "../App.module.css";
@@ -53,8 +57,19 @@ export function FilterPopover(props: FilterPopoverProps) {
 	} = props;
 	// A draft has a count of its own, which replaces the page count.
 	const [draftText, setDraftText] = React.useState<string>();
+	const actionsRef = React.useRef<PopoverActions>(null);
+	// It is placed as it opens, when some controls haven't drawn all of
+	// themselves. Placing it again as it grows keeps its edge under the button.
+	const observeSize = React.useCallback((content: HTMLDivElement) => {
+		const observer = new ResizeObserver(() =>
+			actionsRef.current?.updatePosition(),
+		);
+		observer.observe(content);
+		return () => observer.disconnect();
+	}, []);
 	return (
 		<Popover
+			action={actionsRef}
 			open={open}
 			anchorEl={anchorEl}
 			onClose={onClose}
@@ -71,12 +86,24 @@ export function FilterPopover(props: FilterPopoverProps) {
 			<PopoverCloseContext.Provider value={onClose}>
 				<PopoverCountContext.Provider value={setDraftText}>
 					<div
+						ref={observeSize}
 						className={
 							flush
 								? `${styles.popover} ${styles.popoverFlush}`
 								: styles.popover
 						}
 					>
+						{/* Tabs bring a close button of their own, in their row. */}
+						{!flush && (
+							<IconButton
+								label="Close"
+								size="small"
+								onClick={onClose}
+								className={styles.popoverClose}
+							>
+								<Icon href={svgDismiss} />
+							</IconButton>
+						)}
 						{children}
 					</div>
 				</PopoverCountContext.Provider>
