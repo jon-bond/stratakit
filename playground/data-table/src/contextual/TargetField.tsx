@@ -37,7 +37,7 @@ interface TargetFieldProps {
 	target: Target;
 	/** Query belonging to the active target. */
 	text: string;
-	/** The place, which is all that a search for clashes covers. */
+	/** The place, which is all that a search for issues covers. */
 	scope: string;
 	/** Updates only the active query. */
 	onTextChange: (text: string) => void;
@@ -76,19 +76,19 @@ export function TargetField(props: TargetFieldProps) {
 	const sheetTitleId = React.useId();
 
 	const covers: Record<Target, string> = {
-		clashes: `IDs and element names in ${scope}`,
+		issues: `IDs and titles in ${scope}`,
 		places: "Names in the model tree",
-		project: `Places, clashes and documents in ${projectName}`,
+		project: `Places, issues and documents in ${projectName}`,
 	};
 	const labels: Record<Target, string> = {
-		clashes: `Search clashes in ${scope}`,
+		issues: `Search issues in ${scope}`,
 		places: "Search places",
 		project: `Search ${projectName}`,
 	};
 	const placeholders: Record<Target, string> = {
-		clashes: "Search ID or element…",
+		issues: "Search ID or title…",
 		places: "Search places by name…",
-		project: "Search places, clashes and documents…",
+		project: "Search places, issues and documents…",
 	};
 	const shortcut = target === "project" ? projectShortcut : findShortcut;
 

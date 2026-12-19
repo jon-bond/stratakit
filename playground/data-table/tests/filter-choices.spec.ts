@@ -394,7 +394,7 @@ test.describe("7. How people choose dates", () => {
 			dialog(page).getByRole("radio", { name: "Last 30 days" }),
 		).toHaveCount(0);
 		await dialog(page).getByLabel("From").fill("2026-11-17");
-		await dialog(page).getByLabel("To").fill("2026-12-17");
+		await dialog(page).getByLabel("To", { exact: true }).fill("2026-12-17");
 		await page.keyboard.press("Escape");
 		await count(ex, "2 of 30 issues");
 		expect(await rowIds(ex)).toEqual(janeLastMonth);

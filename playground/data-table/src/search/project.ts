@@ -116,16 +116,19 @@ export const places: Place[] = [
 	};
 });
 
-/** The whole bridge holds every clash, and a span holds those in its parts. */
-export const isInPlace = (clash: Clash, path: string) =>
-	path === bridge ||
-	clash.span === path ||
-	clash.span.startsWith(path + separator);
+/** All that matters for a place is the span, so issues can use these too. */
+type InSpan = Pick<Clash, "span">;
 
-/** Moves up from a place, only as far as it takes to hold every clash. */
-export function findPlaceFor(clashes: Clash[], from: string) {
+/** The whole bridge holds every record, and a span holds those in its parts. */
+export const isInPlace = (record: InSpan, path: string) =>
+	path === bridge ||
+	record.span === path ||
+	record.span.startsWith(path + separator);
+
+/** Moves up from a place, only as far as it takes to hold every record. */
+export function findPlaceFor(records: InSpan[], from: string) {
 	let path = from;
-	while (!clashes.every((clash) => isInPlace(clash, path))) {
+	while (!records.every((record) => isInPlace(record, path))) {
 		path = path.includes(separator)
 			? path.slice(0, path.lastIndexOf(separator))
 			: bridge;

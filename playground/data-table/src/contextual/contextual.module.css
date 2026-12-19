@@ -39,7 +39,7 @@
 .sections {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
-	/* Stacked, the tree is only as tall as it needs, and the clashes get the rest. */
+	/* Stacked, the tree is only as tall as it needs, and the issues get the rest. */
 	grid-template-rows: auto minmax(0, 1fr);
 
 	@container (inline-size >= 48rem) {
@@ -209,11 +209,6 @@
 	max-inline-size: 100%;
 	/* Its label is hidden, and the gap kept for it pushed the control down. */
 	row-gap: 0;
-}
-
-/* The popover's gap is for whole fields. Inside one, the parts sit closer. */
-.nameSearch {
-	margin-block: var(--stratakit-space-100);
 }
 
 /* Project ------------------------------------------------------------------ */

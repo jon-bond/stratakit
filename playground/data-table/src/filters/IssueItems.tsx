@@ -91,7 +91,11 @@ interface IssueFieldValuesProps extends FieldValueOptions {
 }
 
 /** What a column would show: the account's name with its login, a readable date. */
-function displayValue(opts: { fieldId: string; issue: Issue; raw: string }) {
+export function displayValue(opts: {
+	fieldId: string;
+	issue: Issue;
+	raw: string;
+}) {
 	const { fieldId, issue, raw } = opts;
 	if (fieldId === "assignee") {
 		const account = getAccount(issue.assignee);

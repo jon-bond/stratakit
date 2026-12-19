@@ -14,6 +14,9 @@ import Typography from "@mui/material/Typography";
 import { svgArrowLeft } from "@stratakit/icons/arrow-left";
 import { svgArrowRight } from "@stratakit/icons/arrow-right";
 import { svgDismiss } from "@stratakit/icons/dismiss";
+import { svgDocument } from "@stratakit/icons/document";
+import { svgIssue } from "@stratakit/icons/issue";
+import { svgLocation } from "@stratakit/icons/location";
 import { svgTable } from "@stratakit/icons/table";
 import { Icon } from "@stratakit/mui";
 import {
@@ -21,41 +24,80 @@ import {
 	FilterChips,
 	QuickFilter,
 } from "../filters/FilterBar.tsx";
+import { displayValue } from "../filters/IssueItems.tsx";
+import { formatDate } from "../filters/issues.ts";
 import { describeValues, getChosen } from "../filters/useCollectionFilters.ts";
-import { getItemKey, projectName } from "../search/project.ts";
-import { countOf, getItemRow, Key } from "../search/rows.tsx";
-import { contextFilterTabs, renderContextField } from "./ContextResults.tsx";
+import { projectName } from "../search/project.ts";
+import { countOf, Key } from "../search/rows.tsx";
+import {
+	contextFilterTabs,
+	openOnly,
+	renderContextField,
+} from "./ContextResults.tsx";
 import {
 	countInPlace,
 	getAssignee,
 	getMatches,
 	planTransfer,
-	revealClash,
+	revealIssue,
 } from "./model.ts";
+import { getIssuePlace, getItemKey } from "./project.ts";
 import { handleRowKeys, SettledStatus, TargetIcon } from "./shared.tsx";
 
-import type { Clash } from "../filters/clashes.ts";
+import type { Issue } from "../filters/issues.ts";
 import type { CollectionFilters } from "../filters/useCollectionFilters.ts";
-import type { findInProject, Item } from "../search/project.ts";
 import type { CollectionState, HiddenBy } from "./model.ts";
+import type { findInProject, Item } from "./project.ts";
 
 import appStyles from "../App.module.css";
 import filterStyles from "../filters/filters.module.css";
 import searchStyles from "../search/search.module.css";
 import styles from "./contextual.module.css";
 
-type PreviewItem = Exclude<Item, { kind: "view" }>;
+/** A result's icon, its name, where it is, and the one fact that helps you choose. */
+function getItemRow(item: Item) {
+	switch (item.kind) {
+		case "place": {
+			const { name, where, path } = item.place;
+			const { total } = countInPlace(path, {
+				scope: path,
+				search: "",
+				conditions: {},
+			});
+			return {
+				icon: svgLocation,
+				name,
+				where,
+				detail: countOf(total, "issue", "issues"),
+			};
+		}
+		case "issue":
+			return {
+				icon: svgIssue,
+				name: `${item.issue.id} ${item.issue.title}`,
+				where: getIssuePlace(item.issue),
+				detail: item.issue.status,
+			};
+		case "document":
+			return {
+				icon: svgDocument,
+				name: item.document.name,
+				where: item.document.folder,
+				detail: item.document.fileType,
+			};
+	}
+}
 
 interface ProjectViewProps {
 	/** Trimmed query for this target. */
 	words: string;
 	/** Project matches before applying draft conditions. */
 	found: ReturnType<typeof findInProject>;
-	/** Ticks on the clashes found. They are a draft until they are shown in the table. */
-	draft: CollectionFilters<Clash>;
+	/** Ticks on the issues found. They are a draft until they are shown in the table. */
+	draft: CollectionFilters<Issue>;
 	/** Applied place, search and conditions used for comparison. */
 	current: CollectionState;
-	/** The table's own count, such as "3 of 8 clashes in North span". */
+	/** The table's own count, such as "3 of 8 issues in North span". */
 	tableCount: string;
 	/** Stable identity of the result being inspected. */
 	previewKey: string | null;
@@ -94,15 +136,15 @@ export function ProjectView(props: ProjectViewProps) {
 	const draftButtonRef = React.useRef<HTMLButtonElement>(null);
 	const previewRef = React.useRef<HTMLElement>(null);
 
-	const groups: { label: string; items: PreviewItem[] }[] = words
+	const groups: { label: string; items: Item[] }[] = words
 		? [
 				{
 					label: "Places",
 					items: found.places.map((place) => ({ kind: "place", place })),
 				},
 				{
-					label: "Clashes",
-					items: draft.matches.map((clash) => ({ kind: "clash", clash })),
+					label: "Issues",
+					items: draft.matches.map((issue) => ({ kind: "issue", issue })),
 				},
 				{
 					label: "Documents",
@@ -125,7 +167,7 @@ export function ProjectView(props: ProjectViewProps) {
 	const countText = !words
 		? `Searches all of ${projectName}`
 		: `${items.length ? countOf(items.length, "result", "results") : "No results"} in ${projectName}`;
-	const draftCount = `${draft.matches.length} of ${found.clashes.length} clashes found`;
+	const draftCount = `${draft.matches.length} of ${found.issues.length} issues found`;
 	const renderField = renderContextField(draft);
 
 	// On a narrow screen the preview is below the list, and may be out of sight.
@@ -133,7 +175,7 @@ export function ProjectView(props: ProjectViewProps) {
 		if (previewKey) previewRef.current?.scrollIntoView({ block: "nearest" });
 	}, [previewKey]);
 
-	// A filter can hide the clash that is previewed. Without this, the first
+	// A filter can hide the issue that is previewed. Without this, the first
 	// Escape would close a preview that isn't there.
 	const isStale = previewKey !== null && !previewed;
 	React.useEffect(() => {
@@ -186,7 +228,7 @@ export function ProjectView(props: ProjectViewProps) {
 					{!words && (
 						<div className={filterStyles.empty}>
 							<Typography variant="subtitle-lg" render={<p />}>
-								Search places, clashes and documents.
+								Search places, issues and documents.
 							</Typography>
 							<Typography color="textSecondary">
 								Nothing you find here changes your table until you choose to
@@ -196,9 +238,9 @@ export function ProjectView(props: ProjectViewProps) {
 					)}
 
 					{groups.map(({ label, items: groupItems }) => {
-						const isClashes = label === "Clashes";
-						// Stays while a filter hides every clash, to hold the way to clear it.
-						if (!groupItems.length && !(isClashes && found.clashes.length)) {
+						const isIssues = label === "Issues";
+						// Stays while a filter hides every issue, to hold the way to clear it.
+						if (!groupItems.length && !(isIssues && found.issues.length)) {
 							return null;
 						}
 						const groupId = `${titleId}-${label}`;
@@ -213,17 +255,16 @@ export function ProjectView(props: ProjectViewProps) {
 									>
 										{label} ({groupItems.length})
 									</Typography>
-									{isClashes && (
+									{isIssues && (
 										<div className={styles.draftTools}>
 											<QuickFilter
 												label="Open only"
 												filters={draft}
-												fieldId="status"
-												value="Open"
+												{...openOnly}
 											/>
 											<FilterButton
 												ref={draftButtonRef}
-												noun="the clashes found"
+												noun="the issues found"
 												filters={draft}
 												countText={draftCount}
 												renderField={renderField}
@@ -232,29 +273,30 @@ export function ProjectView(props: ProjectViewProps) {
 										</div>
 									)}
 								</div>
-								{isClashes && (
+								{isIssues && (
 									<FilterChips
 										filters={draft}
 										countText={draftCount}
 										filterButtonRef={draftButtonRef}
 										renderField={renderField}
+										quickFilter={openOnly}
 									/>
 								)}
-								{isClashes && !groupItems.length && (
+								{isIssues && !groupItems.length && (
 									<Typography color="textSecondary">
 										{countOf(
-											found.clashes.length,
-											"clash matches",
-											"clashes match",
+											found.issues.length,
+											"issue matches",
+											"issues match",
 										)}{" "}
 										“{words}”, but these filters hide{" "}
-										{found.clashes.length === 1 ? "it" : "them"}.
+										{found.issues.length === 1 ? "it" : "them"}.
 									</Typography>
 								)}
 								<List aria-labelledby={groupId} className={styles.rows}>
 									{groupItems.map((item) => {
 										const key = getItemKey(item);
-										const row = getItemRow(item, { onOpen: () => {} });
+										const row = getItemRow(item);
 										const isPreviewed = key === previewKey;
 										return (
 											<ListItem key={key} disablePadding>
@@ -267,7 +309,7 @@ export function ProjectView(props: ProjectViewProps) {
 													onClick={() => onPreview(isPreviewed ? null : key)}
 													className={styles.row}
 												>
-													{row.icon && <Icon href={row.icon} />}
+													<Icon href={row.icon} />
 													<span className={searchStyles.rowName}>
 														{row.name}
 													</span>
@@ -288,13 +330,13 @@ export function ProjectView(props: ProjectViewProps) {
 						);
 					})}
 
-					{words && items.length === 0 && !found.clashes.length && (
+					{words && items.length === 0 && !found.issues.length && (
 						<div className={filterStyles.empty}>
 							<Typography variant="subtitle-lg" render={<p />}>
 								Nothing in this project matches “{words}”.
 							</Typography>
 							<Typography color="textSecondary">
-								Check the spelling, or try a clash ID such as C-102.
+								Check the spelling, or try an issue ID such as I-124.
 							</Typography>
 						</div>
 					)}
@@ -378,11 +420,11 @@ function TransferSummary(props: TransferSummaryProps) {
 					render={<h3 />}
 					className={appStyles.heading}
 				>
-					Show {countOf(matches.length, "clash", "clashes")} in the table
+					Show {countOf(matches.length, "issue", "issues")} in the table
 				</Typography>
 				<Typography color="textSecondary">
 					{matches.map(({ id }) => id).join(", ")}. The table would show{" "}
-					{matches.length} of {total} clashes in {next.scope}
+					{matches.length} of {total} issues in {next.scope}
 					{hasDraft ? "" : ", with no filters"}. Sort and layout stay.
 				</Typography>
 			</div>
@@ -421,7 +463,7 @@ interface PreviewProps {
 	/** Identifier referenced by the expanded result. */
 	id: string;
 	/** Project result being inspected. */
-	item: PreviewItem;
+	item: Item;
 	/** Applied place, search and conditions used for comparison. */
 	current: CollectionState;
 	/** Commits the previewed changes and returns to the collection. */
@@ -489,7 +531,7 @@ function Preview(props: PreviewProps) {
 				<Typography>{content.note}</Typography>
 				{action?.changes && (
 					<div>
-						<strong>Showing this clash will make these changes</strong>
+						<strong>Showing this issue will make these changes</strong>
 						<ul>
 							{action.changes.map((change) => (
 								<li key={change}>{change}</li>
@@ -507,10 +549,10 @@ function Preview(props: PreviewProps) {
 	);
 }
 
-function describeItem(item: PreviewItem, current: CollectionState) {
+function describeItem(item: Item, current: CollectionState) {
 	switch (item.kind) {
-		case "clash":
-			return describeClash(item.clash, current);
+		case "issue":
+			return describeIssue(item.issue, current);
 		case "place":
 			return describePlace(item.place.path, item.place, current);
 		case "document":
@@ -526,22 +568,25 @@ function describeItem(item: PreviewItem, current: CollectionState) {
 	}
 }
 
-function describeClash(clash: Clash, current: CollectionState): PreviewContent {
+function describeIssue(issue: Issue, current: CollectionState): PreviewContent {
+	const place = getIssuePlace(issue);
 	const shared = {
-		kind: "Clash",
-		title: `${clash.id} · ${clash.elements}`,
+		kind: "Issue",
+		title: `${issue.id} · ${issue.title}`,
 		facts: [
-			["Place", clash.span],
-			["Status", clash.status],
-			["Type", clash.type],
-			["Assigned to", getAssignee(clash)],
+			["Place", place],
+			["Status", issue.status],
+			["Assigned to", getAssignee(issue)],
+			["Open date", formatDate(issue.opened)],
+			["Users affected", String(issue.usersAffected)],
+			["High priority", issue.highPriority ? "Yes" : "No"],
 		] satisfies PreviewContent["facts"],
 	};
 	const untouched = "Looking at it here doesn't change your table.";
-	// Every cause, so the button always leads to a table that has the clash.
-	const { causes, next } = revealClash(clash, current);
+	// Every cause, so the button always leads to a table that has the issue.
+	const { causes, next } = revealIssue(issue, current);
 	if (!causes.length) {
-		return { ...shared, note: "This clash is in your table." };
+		return { ...shared, note: "This issue is in your table." };
 	}
 	const results = countOf(getMatches(next).length, "result", "results");
 	const describe = (hiddenBy: HiddenBy) => {
@@ -550,8 +595,8 @@ function describeClash(clash: Clash, current: CollectionState): PreviewContent {
 				return {
 					title: `Not in ${current.scope}`,
 					why: `Your table shows ${current.scope}.`,
-					action: `Go to ${clash.span}`,
-					change: `Change place from ${current.scope} to ${clash.span}`,
+					action: `Go to ${place}`,
+					change: `Change place from ${current.scope} to ${place}`,
 				};
 			case "search":
 				return {
@@ -563,9 +608,14 @@ function describeClash(clash: Clash, current: CollectionState): PreviewContent {
 			case "filter": {
 				const { field } = hiddenBy;
 				const chosen = getChosen(current.conditions, field.id);
+				const value = displayValue({
+					fieldId: field.id,
+					issue: issue,
+					raw: field.getValue(issue),
+				});
 				return {
 					title: `Hidden by ${field.label}: ${describeValues(field, chosen)}`,
-					why: `This clash has ${field.label}: ${field.getValue(clash)}.`,
+					why: `This issue has ${field.label}: ${value}.`,
 					action: `Remove ${field.label}`,
 					change: `Remove ${field.label}: ${describeValues(field, chosen)}`,
 				};
@@ -606,7 +656,7 @@ function describePlace(
 		title: place.name,
 		facts: [
 			["In", place.where || projectName],
-			["Clashes", String(total)],
+			["Issues", String(total)],
 			["With your search and filters", `${matching} of ${total}`],
 		],
 		note: isCurrent

@@ -28,7 +28,7 @@ interface TargetIconProps {
 export function TargetIcon(props: TargetIconProps) {
 	const { target, collectionIcon = svgTable } = props;
 	const icons: Record<Target, string> = {
-		clashes: collectionIcon,
+		issues: collectionIcon,
 		places: svgHierarchyTree,
 		project: svgProject,
 	};

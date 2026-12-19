@@ -18,6 +18,7 @@ import { svgDismiss } from "@stratakit/icons/dismiss";
 import { svgFilter } from "@stratakit/icons/filter";
 import { svgSearch } from "@stratakit/icons/search";
 import { Icon } from "@stratakit/mui";
+import { PopoverCloseContext } from "./ApplyScope.tsx";
 import {
 	FieldAutoFocusContext,
 	FieldChecklist,
@@ -250,13 +251,20 @@ export function FilterButton<T>(props: FilterButtonProps<T>) {
 		iconOnly = false,
 	} = props;
 	const [anchorEl, setAnchorEl] = React.useState<Element | null>(null);
+	const [selectedTab, setSelectedTab] = React.useState(0);
 	const headingId = React.useId();
 	// Fields, not ticks, so the number matches the chips.
 	const count = Object.keys(filters.conditions).length;
 
 	const layout = (render: (field: FilterField<T>) => React.ReactNode) =>
 		tabs ? (
-			<FilterTabs tabs={tabs} fields={filters.fields} renderField={render} />
+			<FilterTabs
+				tabs={tabs}
+				selected={selectedTab}
+				onSelect={setSelectedTab}
+				fields={filters.fields}
+				renderField={render}
+			/>
 		) : (
 			filters.fields.map((field) => (
 				<React.Fragment key={field.id}>{render(field)}</React.Fragment>
@@ -278,8 +286,10 @@ export function FilterButton<T>(props: FilterButtonProps<T>) {
 		ref,
 		"aria-haspopup": "dialog",
 		"aria-expanded": Boolean(anchorEl),
-		onClick: (event: React.MouseEvent<HTMLButtonElement>) =>
-			setAnchorEl(event.currentTarget),
+		onClick: (event: React.MouseEvent<HTMLButtonElement>) => {
+			setSelectedTab(0);
+			setAnchorEl(event.currentTarget);
+		},
 	} as const;
 
 	return (
@@ -326,17 +336,34 @@ export function FilterButton<T>(props: FilterButtonProps<T>) {
 									<FieldChecklist field={field} filters={filters} />
 								),
 						)}
-				{count > 0 && (
-					<Button
-						variant="text"
-						className={styles.start}
-						onClick={() => {
-							filters.clearConditions();
-							setAnchorEl(null);
-						}}
-					>
-						Clear filters
-					</Button>
+				{(count > 0 || tabs?.some(({ action }) => action)) && (
+					// One button shows at a time, and all of them share its place, so
+					// the popover keeps its size from tab to tab.
+					<div className={styles.popoverActions}>
+						{count > 0 && (
+							// Under a tab that filters nothing, it would seem to be about
+							// that tab.
+							<div data-selected={!tabs?.[selectedTab]?.content}>
+								<Button
+									variant="text"
+									onClick={() => {
+										filters.clearConditions();
+										setAnchorEl(null);
+									}}
+								>
+									Clear filters
+								</Button>
+							</div>
+						)}
+						{tabs?.map(
+							({ label, action }, index) =>
+								action && (
+									<div key={label} data-selected={index === selectedTab}>
+										{action}
+									</div>
+								),
+						)}
+					</div>
 				)}
 			</FilterPopover>
 		</>
@@ -349,58 +376,84 @@ export interface FilterTab {
 	/** Leads the tab's panel, saying what its fields do. */
 	title: string;
 	fieldIds: string[];
+	/** Shown in place of fields, for a tab that filters nothing. */
+	content?: React.ReactNode;
+	/** With `content`, the button that takes the place of "Clear filters". */
+	action?: React.ReactNode;
 }
 
 interface FilterTabsProps<T> {
 	tabs: FilterTab[];
+	/** Index of the tab that shows. */
+	selected: number;
+	onSelect: (index: number) => void;
 	fields: FilterField<T>[];
 	renderField: (field: FilterField<T>) => React.ReactNode;
 }
 
 /** A tab for each group of fields, which sit side by side in its panel. */
 function FilterTabs<T>(props: FilterTabsProps<T>) {
-	const { tabs, fields, renderField } = props;
-	const [selected, setSelected] = React.useState(0);
+	const { tabs, selected, onSelect, fields, renderField } = props;
 	const baseId = React.useId();
-	const tab = tabs[selected];
-	const tabFields = fields.filter((field) => tab.fieldIds.includes(field.id));
+	const close = React.useContext(PopoverCloseContext);
 	return (
 		<div className={styles.filterTabs}>
-			<Tabs
-				size="small"
-				value={selected}
-				onChange={(_, value: number) => setSelected(value)}
-				className={styles.filterTabList}
-			>
-				{tabs.map(({ label }, index) => (
-					<Tab
-						key={label}
-						label={label}
-						id={`${baseId}-tab${index}`}
-						aria-controls={`${baseId}-panel`}
-					/>
-				))}
-			</Tabs>
-			<div
-				role="tabpanel"
-				id={`${baseId}-panel`}
-				aria-labelledby={`${baseId}-tab${selected}`}
-				className={styles.filterTabPanel}
-			>
-				<Typography render={<p />}>{tab.title}</Typography>
+			<div className={styles.filterTabRow}>
+				<Tabs
+					size="small"
+					value={selected}
+					onChange={(_, value: number) => onSelect(value)}
+					className={styles.filterTabList}
+				>
+					{tabs.map(({ label }, index) => (
+						<Tab
+							key={label}
+							label={label}
+							id={`${baseId}-tab${index}`}
+							aria-controls={`${baseId}-panel${index}`}
+						/>
+					))}
+				</Tabs>
+				{/* Escape does the same, but nothing on screen says so, and a phone has none. */}
+				<IconButton label="Close" size="small" onClick={close}>
+					<Icon href={svgDismiss} />
+				</IconButton>
+			</div>
+			{/* Every panel is there, one on top of the other, so the popover is as big
+			    as the biggest. Sized to one panel, it would move the tabs as you use them. */}
+			<div className={styles.filterTabPanels}>
 				{/* Arrow keys move between the tabs, so a control mustn't take focus from them. */}
 				<FieldAutoFocusContext.Provider value={false}>
-					<div
-						className={
-							tabFields.length > 1 ? styles.filterColumns : styles.filterSingle
-						}
-					>
-						{tabFields.map((field) => (
-							<React.Fragment key={field.id}>
-								{renderField(field)}
-							</React.Fragment>
-						))}
-					</div>
+					{tabs.map(({ label, title, fieldIds, content }, index) => {
+						const tabFields = fields.filter(({ id }) => fieldIds.includes(id));
+						return (
+							<div
+								key={label}
+								role="tabpanel"
+								id={`${baseId}-panel${index}`}
+								aria-labelledby={`${baseId}-tab${index}`}
+								data-selected={index === selected}
+								className={styles.filterTabPanel}
+							>
+								<Typography render={<p />}>{title}</Typography>
+								{content ?? (
+									<div
+										className={
+											tabFields.length > 1
+												? styles.filterColumns
+												: styles.filterSingle
+										}
+									>
+										{tabFields.map((field) => (
+											<React.Fragment key={field.id}>
+												{renderField(field)}
+											</React.Fragment>
+										))}
+									</div>
+								)}
+							</div>
+						);
+					})}
 				</FieldAutoFocusContext.Provider>
 			</div>
 		</div>
@@ -416,6 +469,10 @@ interface FilterChipsProps<T> {
 	renderField?: (field: FilterField<T>) => React.ReactNode;
 	/** One chip for each chosen value, not one for each field. */
 	chipPerValue?: boolean;
+	/** The quick filter beside the chips. While it is on, it needs no chip too. */
+	quickFilter?: { fieldId: string; value: string };
+	/** Puts the search first in the row. "Clear filters" leaves it alone. */
+	search?: { words: string; onEdit: () => void; onClear: () => void };
 }
 
 export function FilterChips<T>(props: FilterChipsProps<T>) {
@@ -425,6 +482,8 @@ export function FilterChips<T>(props: FilterChipsProps<T>) {
 		filterButtonRef,
 		renderField,
 		chipPerValue = false,
+		quickFilter,
+		search,
 	} = props;
 	const listRef = React.useRef<HTMLUListElement>(null);
 
@@ -434,12 +493,21 @@ export function FilterChips<T>(props: FilterChipsProps<T>) {
 	} | null>(null);
 	const [open, setOpen] = React.useState(false);
 
+	const needsChip = (field: FilterField<T>) => {
+		const chosen = getChosen(filters.conditions, field.id);
+		const isQuickFilter =
+			field.id === quickFilter?.fieldId &&
+			chosen.length === 1 &&
+			chosen[0] === quickFilter.value;
+		return chosen.length > 0 && !isQuickFilter;
+	};
+
 	// Unticking the last value would remove the chip its own list hangs from, so
 	// the chip stays until the list closes.
 	const shown = filters.fields.filter(
-		(field) => filters.conditions[field.id] || field.id === editing?.field.id,
+		(field) => needsChip(field) || field.id === editing?.field.id,
 	);
-	if (!shown.length) return null;
+	if (!shown.length && !search) return null;
 
 	// A chip for each field, or for each value of each field.
 	const items = shown.flatMap((field) => {
@@ -467,7 +535,8 @@ export function FilterChips<T>(props: FilterChipsProps<T>) {
 		const labels = listRef.current?.querySelectorAll<HTMLElement>(
 			"li button:first-of-type",
 		);
-		const next = labels?.[Math.min(index, labels.length - 1)];
+		const position = search ? index + 1 : index;
+		const next = labels?.[Math.min(position, labels.length - 1)];
 		(next ?? filterButtonRef.current)?.focus();
 	};
 
@@ -477,9 +546,22 @@ export function FilterChips<T>(props: FilterChipsProps<T>) {
 				ref={listRef}
 				// Safari drops the list role when a list has no bullets.
 				role="list"
-				aria-label="Filters that are on"
+				aria-label={
+					search ? "Search and filters that are on" : "Filters that are on"
+				}
 				className={styles.chipList}
 			>
+				{search && (
+					<li>
+						<Chip
+							variant="outlined"
+							label={`Search: “${search.words}”`}
+							deleteLabel="Clear search"
+							onClick={search.onEdit}
+							onDelete={search.onClear}
+						/>
+					</li>
+				)}
 				{items.map((item) => (
 					<li key={`${item.field.id}/${chipPerValue ? item.values[0] : ""}`}>
 						<Chip
@@ -502,23 +584,25 @@ export function FilterChips<T>(props: FilterChipsProps<T>) {
 					</li>
 				))}
 			</ul>
-			<Button
-				variant="text"
-				onClick={() => {
-					filters.clearConditions();
-					filterButtonRef.current?.focus();
-				}}
-			>
-				Clear filters
-			</Button>
+			{shown.length > 0 && (
+				<Button
+					variant="text"
+					onClick={() => {
+						filters.clearConditions();
+						filterButtonRef.current?.focus();
+					}}
+				>
+					Clear filters
+				</Button>
+			)}
 			<FilterPopover
 				open={open}
 				anchorEl={editing?.anchorEl ?? null}
 				onClose={() => setOpen(false)}
 				onClosed={() => {
-					const emptied = editing && !filters.conditions[editing.field.id];
+					const chipGoes = editing && !needsChip(editing.field);
 					setEditing(null);
-					if (emptied) filterButtonRef.current?.focus();
+					if (chipGoes) filterButtonRef.current?.focus();
 				}}
 				countText={countText}
 				aria-label={editing ? `${editing.field.label} filter` : undefined}

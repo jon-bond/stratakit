@@ -47,7 +47,7 @@ interface PlaceTreeProps {
 	listRef: React.Ref<HTMLUListElement>;
 }
 
-/** Lists matching places and shows how many clashes each would contain. */
+/** Lists matching places and shows how many issues each would contain. */
 export function PlaceTree(props: PlaceTreeProps) {
 	const {
 		words,
@@ -170,8 +170,8 @@ export function PlaceTree(props: PlaceTreeProps) {
 											{isNarrowed ? `${matching} of ${total}` : total}
 											<span className={appStyles.visuallyHidden}>
 												{" "}
-												{isNarrowed && "clashes match"}
-												{!isNarrowed && (total === 1 ? "clash" : "clashes")}
+												{isNarrowed && "issues match"}
+												{!isNarrowed && (total === 1 ? "issue" : "issues")}
 											</span>
 										</Typography>
 									</ListItemButton>
