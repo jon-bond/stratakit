@@ -330,7 +330,7 @@ test.describe("ask for filters page", () => {
 	}
 
 	test("manual edits dismiss stale feedback and Undo", async ({ page }) => {
-		await expect(page.getByRole("checkbox", { name: "Open only" })).toHaveCount(
+		await expect(page.getByRole("switch", { name: "Open only" })).toHaveCount(
 			0,
 		);
 		await button(page, "Filter").click();

@@ -22,6 +22,7 @@ import { Icon } from "@stratakit/mui";
 import { describeShortcut, findShortcut } from "../filters/useFindShortcut.ts";
 import { projectName } from "../search/project.ts";
 import { targetLabels, targetOrder } from "./model.ts";
+import { TargetIcon } from "./shared.tsx";
 
 import type { Target } from "./model.ts";
 
@@ -50,6 +51,8 @@ interface TargetFieldProps {
 	inputRef: React.RefObject<HTMLInputElement | null>;
 	/** Whether the picker opens as a sheet, for narrow screens. */
 	sheet: boolean;
+	/** The product's icon for its collection. A table, if it has none. */
+	collectionIcon?: string;
 }
 
 /** Pairs the active target picker with its own restored query. */
@@ -64,6 +67,7 @@ export function TargetField(props: TargetFieldProps) {
 		onEnterResults,
 		inputRef,
 		sheet,
+		collectionIcon,
 	} = props;
 
 	const [anchorEl, setAnchorEl] = React.useState<Element | null>(null);
@@ -108,7 +112,9 @@ export function TargetField(props: TargetFieldProps) {
 				aria-checked={value === target}
 				selected={value === target}
 				onClick={() => choose(() => onTargetChange(value))}
+				className={styles.pickerItem}
 			>
+				<TargetIcon target={value} collectionIcon={collectionIcon} />
 				<span className={styles.pickerOption}>
 					<span>{targetLabels[value]}</span>
 					<Typography variant="body-sm" color="textSecondary" render={<span />}>
@@ -132,6 +138,9 @@ export function TargetField(props: TargetFieldProps) {
 				aria-label={`Search in: ${targetLabels[target]}`}
 				aria-haspopup="dialog"
 				aria-expanded={Boolean(anchorEl)}
+				startIcon={
+					<TargetIcon target={target} collectionIcon={collectionIcon} />
+				}
 				endIcon={<Icon href={svgChevronDown} />}
 				onClick={(event) => setAnchorEl(event.currentTarget)}
 				className={styles.picker}

@@ -5,11 +5,11 @@
 import * as React from "react";
 import { flushSync } from "react-dom";
 import Button from "@mui/material/Button";
-import Checkbox from "@mui/material/Checkbox";
 import Chip from "@mui/material/Chip";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import IconButton from "@mui/material/IconButton";
 import InputAdornment from "@mui/material/InputAdornment";
+import Switch from "@mui/material/Switch";
 import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
 import TextField from "@mui/material/TextField";
@@ -196,23 +196,20 @@ interface QuickFilterProps<T> {
 }
 
 /**
- * A shortcut to one condition, not a condition of its own. It is ticked whenever
- * the field has exactly this value, however that came about.
+ * A shortcut to one condition, not a condition of its own. It is on whenever the
+ * field has exactly this value, however that came about. A switch, because it
+ * takes effect at once.
  */
 export function QuickFilter<T>(props: QuickFilterProps<T>) {
 	const { label, filters, fieldId, value } = props;
 	const chosen = getChosen(filters.conditions, fieldId);
 	const checked = chosen.length === 1 && chosen[0] === value;
+	const onChange = () => filters.setValues(fieldId, checked ? [] : [value]);
 	return (
 		<FormControlLabel
 			className={styles.quickFilter}
 			label={label}
-			control={
-				<Checkbox
-					checked={checked}
-					onChange={() => filters.setValues(fieldId, checked ? [] : [value])}
-				/>
-			}
+			control={<Switch size="small" checked={checked} onChange={onChange} />}
 		/>
 	);
 }

@@ -18,6 +18,9 @@ const button = (scope: Scope, name: string | RegExp) =>
 	scope.getByRole("button", { name, exact: true });
 const tick = (scope: Scope, name: string) =>
 	scope.getByRole("checkbox", { name, exact: true });
+/** The quick filter, which is a switch here. */
+const openOnly = (scope: Scope) =>
+	scope.getByRole("switch", { name: "Open only", exact: true });
 const title = (page: Page, name: string) =>
 	shell(page).getByRole("heading", { level: 2, name, exact: true });
 
@@ -58,8 +61,8 @@ async function expectTable(
 	if (table.search) await expect(chip).toHaveText(`Search: “${table.search}”`);
 	else await expect(chip).toHaveCount(0);
 	if (table.openOnly === false) {
-		await expect(tick(results(page), "Open only")).not.toBeChecked();
-	} else await expect(tick(results(page), "Open only")).toBeChecked();
+		await expect(openOnly(results(page))).not.toBeChecked();
+	} else await expect(openOnly(results(page))).toBeChecked();
 }
 
 const pick = async (page: Page, target: Target) => {
@@ -186,8 +189,24 @@ test("a click or focus in a section sets the target, and hover doesn't", async (
 	await page.keyboard.press("Tab");
 	await expect(place(page, /^Riverside bridge/)).toBeFocused();
 	await expectTarget(page, "Places");
-	await tick(results(page), "Open only").focus();
+	await openOnly(results(page)).focus();
 	await expectTarget(page, "Clashes");
+	await expectTable(page, { count: startCount, rows: startRows });
+});
+
+test("the project's name opens Project, and Escape goes back to it", async ({
+	page,
+}) => {
+	const name = button(shell(page), "Search Bridge Renewal Project");
+	await expect(name).toHaveAttribute("aria-pressed", "false");
+	await name.click();
+	await expectTarget(page, "Project");
+	await expect(name).toHaveAttribute("aria-pressed", "true");
+	await expect(field(page)).toBeFocused();
+	// Nothing in the table changed by going there.
+	await page.keyboard.press("Escape");
+	await expectTarget(page, "Clashes");
+	await expect(name).toBeFocused();
 	await expectTable(page, { count: startCount, rows: startRows });
 });
 
@@ -283,6 +302,7 @@ test("a search inside a filter only narrows that filter's options", async ({
 }) => {
 	await button(results(page), "Filter (1)").click();
 	const popover = page.getByRole("dialog", { name: "Filter clashes" });
+	await popover.getByRole("tab", { name: "Assigned to" }).click();
 	const names = popover.getByRole("group", { name: "Assigned to" });
 	await expect(names.getByRole("checkbox")).toHaveCount(5);
 	await names.getByRole("searchbox", { name: "Search names" }).fill("jan");
@@ -366,7 +386,7 @@ test("shows project clashes in the table once, with a way back", async ({
 	await expect(field(page)).toBeFocused();
 	await page.keyboard.type("drain");
 	await expectCount(page, "project", "6 results in Bridge Renewal Project");
-	await tick(shell(page), "Open only").check();
+	await openOnly(shell(page)).check();
 	await expectCount(page, "project", "5 results in Bridge Renewal Project");
 
 	// What the button will do, before it is pressed.
@@ -422,7 +442,7 @@ test("shows project clashes in the table once, with a way back", async ({
 		/^C-107/,
 	]);
 	await expect(field(page)).toHaveValue("");
-	await expect(tick(results(page), "Open only")).toBeChecked();
+	await expect(openOnly(results(page))).toBeChecked();
 	await expect(place(page, /^North span/)).toHaveAttribute(
 		"aria-current",
 		"true",
@@ -431,7 +451,7 @@ test("shows project clashes in the table once, with a way back", async ({
 	// The draft is still there.
 	await page.keyboard.press("ControlOrMeta+k");
 	await expect(field(page)).toHaveValue("drain");
-	await expect(tick(shell(page), "Open only")).toBeChecked();
+	await expect(openOnly(shell(page))).toBeChecked();
 });
 
 test("a change of your own takes the undo away", async ({ page }) => {
@@ -453,7 +473,7 @@ test("a change of your own takes the undo away", async ({ page }) => {
 		.getByRole("status")
 		.filter({ hasText: "Showing" });
 	await expect(notice).toContainText("Place changed.");
-	await tick(results(page), "Open only").uncheck();
+	await openOnly(results(page)).uncheck();
 	await expect(notice).toHaveCount(0);
 	await expectCount(page, "clashes", "4 of 4 clashes in North span / Deck");
 });
@@ -462,7 +482,7 @@ test("every button's count is what pressing it shows", async ({ page }) => {
 	// The project's own ticks count towards an offer to search it.
 	await pick(page, "Project");
 	await page.keyboard.type("drain");
-	await tick(shell(page), "Open only").check();
+	await openOnly(shell(page)).check();
 	await expectCount(page, "project", "5 results in Bridge Renewal Project");
 	await button(shell(page), "Back to table").click();
 	await field(page).fill("deck");
@@ -475,6 +495,7 @@ test("every button's count is what pressing it shows", async ({ page }) => {
 	await field(page).fill("");
 	await button(results(page), "Filter (1)").click();
 	const popover = page.getByRole("dialog", { name: "Filter clashes" });
+	await popover.getByRole("tab", { name: "Assigned to" }).click();
 	await tick(popover, "Janet Dorsey").click();
 	await page.keyboard.press("Escape");
 	await expect(popover).toHaveCount(0);
@@ -563,7 +584,7 @@ test("reopening Project selects its restored query before typing", async ({
 
 test("the shortcuts go to the right search", async ({ page }) => {
 	// Find goes to the section's search, and a second press is the browser's.
-	await tick(results(page), "Open only").focus();
+	await openOnly(results(page)).focus();
 	expect(await pressFind(page)).toBe(false);
 	await expect(field(page)).toBeFocused();
 	await expectTarget(page, "Clashes");
@@ -751,12 +772,13 @@ for (const mode of ["light", "dark", "forced"] as const) {
 		await check("places");
 		await page.keyboard.press("ControlOrMeta+k");
 		await page.keyboard.type("drain");
-		await tick(shell(page), "Open only").check();
+		await openOnly(shell(page)).check();
 		await projectRow(page, /C-201/).click();
 		await check("project");
 		await button(shell(page), "Show 2 in table").click();
 		await check("applied");
 		await button(results(page), "Filter (1)").click();
+		await page.getByRole("tab", { name: "Assigned to" }).click();
 		await page.getByRole("searchbox", { name: "Search names" }).fill("x");
 		await check("filter");
 		await page.keyboard.press("Escape");

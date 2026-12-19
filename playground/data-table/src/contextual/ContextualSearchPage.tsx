@@ -3,6 +3,7 @@
  * See LICENSE.md in the project root for license terms and full copyright notice.
  *--------------------------------------------------------------------------------------------*/
 import Link from "@mui/material/Link";
+import { svgClash } from "@stratakit/icons/clash";
 import { NotesGrid } from "../Notes.tsx";
 import { PageHeader } from "../pages.tsx";
 import { ContextualSearch } from "./ContextualSearch.tsx";
@@ -13,7 +14,7 @@ const notes = {
 	shown: [
 		{
 			title: "Type “deck” for each target",
-			text: "The table starts in North span with Open only ticked. Clashes finds 0 open clashes, Places finds 2 places and Project finds 4 results.",
+			text: "The table starts in North span with Open only on. Clashes finds 0 open clashes, Places finds 2 places and Project finds 4 results.",
 		},
 		{
 			title: "In Project, press C-102, then Escape twice",
@@ -26,7 +27,7 @@ const notes = {
 		},
 		{
 			title:
-				"Search the project for “drain”, tick Open only, then press Show 2 in table",
+				"Search the project for “drain”, turn on Open only, then press Show 2 in table",
 			text: "The summary says the place moves up to Riverside bridge before you press. The table then shows C-101 and C-201, and Undo puts back the place, search and filters.",
 		},
 		{
@@ -37,7 +38,7 @@ const notes = {
 	undecided: [
 		{
 			title: "Does clicking the project's name choose Project?",
-			text: "Now: no. Only the picker, ⌘K and “Search this project” do. The tree and the clashes are the only sections that set the target.",
+			text: "Now: yes, as a trial. The name is a button that opens Project, as the picker and ⌘K do. In a product where the name is a link to the project's home, it could not also do this.",
 		},
 		{
 			title:
@@ -95,7 +96,8 @@ export function ContextualSearchPage() {
 				Fictional data.
 			</PageHeader>
 			<section aria-label="Prototype" className={appStyles.question}>
-				<ContextualSearch shortcuts />
+				{/* This product's collection holds clashes, so it brings their icon. */}
+				<ContextualSearch shortcuts collectionIcon={svgClash} />
 			</section>
 			<NotesGrid
 				shownTitle="Things to try"

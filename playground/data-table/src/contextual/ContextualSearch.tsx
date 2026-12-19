@@ -35,7 +35,7 @@ import {
 } from "./model.ts";
 import { PlaceTree } from "./PlaceTree.tsx";
 import { ProjectView } from "./ProjectView.tsx";
-import { focusFirstRow } from "./shared.tsx";
+import { focusFirstRow, TargetIcon } from "./shared.tsx";
 import { TargetField } from "./TargetField.tsx";
 
 import type { Layout } from "../filters/ClashResults.tsx";
@@ -60,11 +60,16 @@ interface Applied {
 interface ContextualSearchProps {
 	/** Whether ⌘F, ⌘K and their Ctrl forms come here. At most one on a page. */
 	shortcuts?: boolean;
+	/**
+	 * The product's icon for what its collection holds, shown in the picker and
+	 * on the results' title. A table, if it has none.
+	 */
+	collectionIcon?: string;
 }
 
 /** Coordinates the shared search field, local results and project draft. */
 export function ContextualSearch(props: ContextualSearchProps) {
-	const { shortcuts = false } = props;
+	const { shortcuts = false, collectionIcon } = props;
 
 	const filters = useCollectionFilters({
 		records: projectClashes,
@@ -288,7 +293,17 @@ export function ContextualSearch(props: ContextualSearchProps) {
 		>
 			<div className={`${filterStyles.shellHeader} ${styles.header}`}>
 				<div className={styles.names}>
-					<Typography className={appStyles.heading}>{projectName}</Typography>
+					{/* The project's name is the way to its search, as a section's is. */}
+					<Button
+						variant="text"
+						aria-label={`Search ${projectName}`}
+						aria-pressed={target === "project"}
+						startIcon={<TargetIcon target="project" />}
+						onClick={openProject}
+						className={styles.projectName}
+					>
+						{projectName}
+					</Button>
 					<Icon href={svgChevronRight} />
 					<Typography color="textSecondary">Clash review</Typography>
 				</div>
@@ -316,6 +331,7 @@ export function ContextualSearch(props: ContextualSearchProps) {
 					}
 					inputRef={inputRef}
 					sheet={isPhone}
+					collectionIcon={collectionIcon}
 				/>
 				{/* The picker shows the target. This says it when a section sets it. */}
 				<p role="status" className={appStyles.visuallyHidden}>
@@ -362,6 +378,7 @@ export function ContextualSearch(props: ContextualSearchProps) {
 					</div>
 					<div {...sectionProps("clashes")} className={styles.section}>
 						<ContextResults
+							collectionIcon={collectionIcon}
 							filters={filters}
 							sort={sort}
 							onSortChange={setSort}
