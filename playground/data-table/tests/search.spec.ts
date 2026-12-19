@@ -20,6 +20,8 @@ const tab = (scope: Scope, name: string | RegExp) =>
 	scope.getByRole("tab", { name, exact: true });
 const tick = (scope: Scope, name: string) =>
 	scope.getByRole("checkbox", { name, exact: true });
+const openOnly = (scope: Scope) =>
+	scope.getByRole("switch", { name: "Open only", exact: true });
 const options = (scope: Scope) => scope.getByRole("option");
 const opener = (scope: Scope) => scope.getByRole("button", { name: /^Search/ });
 
@@ -314,7 +316,7 @@ test.describe("search dialog", () => {
 		await tableCount(page, "2 of 14 clashes in Riverside bridge");
 		expect(await rowIds(page)).toEqual(["C-101", "C-201"]);
 		await expect(tableSearch(page)).toHaveValue("drain");
-		await expect(tick(page, "Open only")).toBeChecked();
+		await expect(openOnly(page)).toBeChecked();
 		await expect(button(page, "Filter (1)")).toBeVisible();
 
 		const layouts = page.getByRole("group", { name: "Layout" });
@@ -366,7 +368,7 @@ test.describe("search dialog", () => {
 	});
 
 	test("opening a place changes only the place", async ({ page }) => {
-		await tick(page, "Open only").click();
+		await openOnly(page).click();
 		await tableCount(page, "3 of 8 clashes in North span");
 		await open(page);
 		await page.keyboard.type("Pier 4");
@@ -374,7 +376,7 @@ test.describe("search dialog", () => {
 		await page.keyboard.press("Enter");
 		await expect(dialog(page)).toHaveCount(0);
 		await tableCount(page, "0 of 1 clashes in South span / Pier 4");
-		await expect(tick(page, "Open only")).toBeChecked();
+		await expect(openOnly(page)).toBeChecked();
 
 		// It is now the most recent item.
 		await open(page);
@@ -395,7 +397,7 @@ test.describe("search dialog", () => {
 	});
 
 	test("opening a clash or a document shows its details", async ({ page }) => {
-		await tick(page, "Open only").click();
+		await openOnly(page).click();
 		await open(page);
 		await page.keyboard.press("Enter");
 		await expect(title(page, "C-102")).toBeFocused();

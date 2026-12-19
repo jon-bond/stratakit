@@ -5,7 +5,6 @@
 import * as React from "react";
 import { flushSync } from "react-dom";
 import Button from "@mui/material/Button";
-import Checkbox from "@mui/material/Checkbox";
 import Chip from "@mui/material/Chip";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import IconButton from "@mui/material/IconButton";
@@ -194,16 +193,15 @@ interface QuickFilterProps<T> {
 	filters: CollectionFilters<T>;
 	fieldId: string;
 	value: string;
-	/** A switch reads as on or off at once. A checkbox, unless asked. */
-	control?: "checkbox" | "switch";
 }
 
 /**
- * A shortcut to one condition, not a condition of its own. It is ticked whenever
- * the field has exactly this value, however that came about.
+ * A shortcut to one condition, not a condition of its own. It is on whenever the
+ * field has exactly this value, however that came about. A switch, because it
+ * takes effect at once.
  */
 export function QuickFilter<T>(props: QuickFilterProps<T>) {
-	const { label, filters, fieldId, value, control = "checkbox" } = props;
+	const { label, filters, fieldId, value } = props;
 	const chosen = getChosen(filters.conditions, fieldId);
 	const checked = chosen.length === 1 && chosen[0] === value;
 	const onChange = () => filters.setValues(fieldId, checked ? [] : [value]);
@@ -211,13 +209,7 @@ export function QuickFilter<T>(props: QuickFilterProps<T>) {
 		<FormControlLabel
 			className={styles.quickFilter}
 			label={label}
-			control={
-				control === "switch" ? (
-					<Switch checked={checked} onChange={onChange} />
-				) : (
-					<Checkbox checked={checked} onChange={onChange} />
-				)
-			}
+			control={<Switch size="small" checked={checked} onChange={onChange} />}
 		/>
 	);
 }

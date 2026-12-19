@@ -14,7 +14,7 @@ const notes = {
 	shown: [
 		{
 			title: "Type “deck” for each target",
-			text: "The table starts in North span with Open only ticked. Clashes finds 0 open clashes, Places finds 2 places and Project finds 4 results.",
+			text: "The table starts in North span with Open only on. Clashes finds 0 open clashes, Places finds 2 places and Project finds 4 results.",
 		},
 		{
 			title: "In Project, press C-102, then Escape twice",
@@ -27,7 +27,7 @@ const notes = {
 		},
 		{
 			title:
-				"Search the project for “drain”, tick Open only, then press Show 2 in table",
+				"Search the project for “drain”, turn on Open only, then press Show 2 in table",
 			text: "The summary says the place moves up to Riverside bridge before you press. The table then shows C-101 and C-201, and Undo puts back the place, search and filters.",
 		},
 		{

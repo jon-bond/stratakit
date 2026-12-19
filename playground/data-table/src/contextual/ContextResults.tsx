@@ -164,7 +164,6 @@ export function ContextResults(props: ContextResultsProps) {
 				</div>
 				<div className={`${filterStyles.tools} ${filterStyles.toolsEnd}`}>
 					<QuickFilter
-						control="switch"
 						label="Open only"
 						filters={filters}
 						fieldId="status"

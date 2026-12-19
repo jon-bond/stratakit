@@ -216,7 +216,6 @@ export function ProjectView(props: ProjectViewProps) {
 									{isClashes && (
 										<div className={styles.draftTools}>
 											<QuickFilter
-												control="switch"
 												label="Open only"
 												filters={draft}
 												fieldId="status"
