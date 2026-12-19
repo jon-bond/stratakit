@@ -58,7 +58,7 @@ test("one condition for both accounts, retained when hiding and restoring column
 	await button(page, "Cards").click();
 	await expect(page.getByRole("article")).toHaveCount(3);
 	await button(page, "List").click();
-	await expect(page.getByRole("listitem")).toHaveCount(3);
+	await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(3);
 	await button(page, "Table").click();
 	await page.getByLabel("Search accounts").fill("Olga");
 	await expect(rows(page)).toHaveCount(3);
@@ -158,4 +158,27 @@ test("date, priority and the sort controls stay in sync with the table", async (
 	await page.getByRole("option", { name: "Ascending" }).click();
 	await button(page, "Close").click();
 	await expect(rows(page).first()).toHaveText("I-101");
+});
+
+test("the platform navigation collapses to icons and remembers it", async ({
+	page,
+}) => {
+	await page.goto("/#/collections");
+	const nav = page.getByRole("navigation", { name: "Platform" });
+	await expect(nav).toHaveCSS("width", "240px");
+	await button(page, "Collapse navigation").click();
+	await expect(nav).toHaveCSS("width", "56px");
+	await expect(nav.getByRole("link", { name: "Home" })).toHaveAttribute(
+		"title",
+		"Home",
+	);
+	await page.reload();
+	await expect(button(page, "Expand navigation")).toHaveAttribute(
+		"aria-expanded",
+		"false",
+	);
+	const { violations } = await new AxeBuilder({ page }).analyze();
+	expect(violations).toEqual([]);
+	await button(page, "Expand navigation").click();
+	await expect(nav).toHaveCSS("width", "240px");
 });
