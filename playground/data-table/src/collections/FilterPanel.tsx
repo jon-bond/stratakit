@@ -36,6 +36,7 @@ const assignees = accounts.filter((account) =>
 const statuses = ["Open", "In review", "Closed", "Rejected"];
 
 interface FilterPanelProps {
+	onActivate: () => void;
 	filters: Filters;
 	pinned: boolean;
 	onPin: () => void;
@@ -97,7 +98,12 @@ export function FilterPanel(props: FilterPanelProps) {
 	};
 	const picker = field === "add" || field === "rule";
 	return (
-		<aside className={styles.panel} aria-label="Filters">
+		<aside
+			className={styles.panel}
+			aria-label="Filters"
+			onClickCapture={props.onActivate}
+			onFocusCapture={props.onActivate}
+		>
 			<div className={styles.panelTitle}>
 				<h2 id="panel-heading" tabIndex={-1}>
 					{picker

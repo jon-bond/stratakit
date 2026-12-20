@@ -17,8 +17,10 @@ import { svgArrowUp } from "@stratakit/icons/arrow-up";
 import { svgCheckmark } from "@stratakit/icons/checkmark";
 import { svgChevronDown } from "@stratakit/icons/chevron-down";
 import { svgFilter } from "@stratakit/icons/filter";
+import { svgLocation } from "@stratakit/icons/location";
 import { svgVisibilityHide } from "@stratakit/icons/visibility-hide";
 import { Icon } from "@stratakit/mui";
+import { getIssuePlace } from "../contextual/project.ts";
 import { formatDate, getAccount } from "../filters/issues.ts";
 import { column, columns, defaultOrder } from "./model.ts";
 
@@ -184,6 +186,16 @@ interface ValueProps {
 function Value(props: ValueProps) {
 	const { issue, field, maximum } = props;
 	switch (field) {
+		case "title":
+			return (
+				<>
+					{issue.title}
+					<small className={styles.location}>
+						<Icon href={svgLocation} />
+						{getIssuePlace(issue).replace(" / ", " · ")}
+					</small>
+				</>
+			);
 		case "assignee": {
 			const account = getAccount(issue.assignee);
 			if (!account) return issue.assignee;

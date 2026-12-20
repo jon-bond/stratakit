@@ -13,15 +13,22 @@ import { svgAdd } from "@stratakit/icons/add";
 import { svgBookmark } from "@stratakit/icons/bookmark";
 import { svgChevronDown } from "@stratakit/icons/chevron-down";
 import { svgChevronRight } from "@stratakit/icons/chevron-right";
+import { svgChevronUp } from "@stratakit/icons/chevron-up";
 import { svgDismiss } from "@stratakit/icons/dismiss";
 import { svgFilter } from "@stratakit/icons/filter";
 import { svgFolder } from "@stratakit/icons/folder";
+import { svgLocation } from "@stratakit/icons/location";
 import { svgSavedViews } from "@stratakit/icons/saved-views";
 import { svgSearch } from "@stratakit/icons/search";
 import { svgVisibilityShow } from "@stratakit/icons/visibility-show";
 import { Icon } from "@stratakit/mui";
 import { playgroundHref } from "../App.tsx";
 import { describeTableCount } from "../contextual/ContextResults.tsx";
+import {
+	findPlaces,
+	initialSearchState,
+	searchReducer,
+} from "../contextual/model.ts";
 import { ProjectView } from "../contextual/ProjectView.tsx";
 import { findInProject, isIssueInPlace } from "../contextual/project.ts";
 import { focusFirstRow, SettledStatus } from "../contextual/shared.tsx";
@@ -36,7 +43,9 @@ import { findShortcut, useFindShortcut } from "../filters/useFindShortcut.ts";
 import { places } from "../search/project.ts";
 import { FilterPanel } from "./FilterPanel.tsx";
 import { Grid } from "./Grid.tsx";
+import { Locations } from "./Locations.tsx";
 import { column, initialView, orderIssues } from "./model.ts";
+import { Shell } from "./Shell.tsx";
 import { SavedViews, SortControl } from "./ViewControls.tsx";
 
 import type { Layout } from "../filters/ClashResults.tsx";
@@ -88,9 +97,48 @@ export function IssueTracker() {
 	const toggleRef = React.useRef<HTMLButtonElement>(null);
 	const headingRef = React.useRef<HTMLHeadingElement>(null);
 	const inputRef = React.useRef<HTMLInputElement>(null);
-	const [inProject, setInProject] = React.useState(false);
-	const [words, setWords] = React.useState("");
-	const [preview, setPreview] = React.useState<string | null>(null);
+	const [state, dispatch] = React.useReducer(searchReducer, initialSearchState);
+	const inProject = state.target === "project";
+	const inLocations = state.target === "places";
+	const words = state.texts.project;
+	const preview = state.previewKey;
+	const setPreview = (key: string | null) => dispatch({ type: "preview", key });
+	const compact = useMediaQuery("(width < 76rem)");
+	const [showLocations, setShowLocations] = React.useState(!compact);
+	const locationToggle = React.useRef<HTMLButtonElement>(null);
+	const [index, setIndex] = React.useState(0);
+	const query = inLocations ? state.texts.places.trim() : "";
+	const locations = query ? findPlaces(query) : [];
+	const active = locations[index];
+	const pick = (path: string) => {
+		setScope(path);
+		const matchIndex = locations.findIndex((place) => place.path === path);
+		if (matchIndex >= 0) setIndex(matchIndex);
+		if (compact) {
+			setShowLocations(false);
+			requestAnimationFrame(() => headingRef.current?.focus());
+		}
+	};
+	const move = (step: number) => {
+		if (locations.length)
+			setIndex((index + step + locations.length) % locations.length);
+		inputRef.current?.focus();
+	};
+	const targetIssues = () => dispatch({ type: "target", target: "issues" });
+	const targetLocations = () => dispatch({ type: "target", target: "places" });
+	const openLocations = () => {
+		setShowLocations(true);
+		targetLocations();
+		inputRef.current?.focus();
+	};
+	const closeLocations = () => {
+		setShowLocations(false);
+		targetIssues();
+		requestAnimationFrame(() => locationToggle.current?.focus());
+	};
+	React.useEffect(() => {
+		setShowLocations(!compact);
+	}, [compact]);
 	const listRef = React.useRef<HTMLDivElement>(null);
 	const found = React.useMemo(() => findInProject(words.trim()), [words]);
 	const draft = useCollectionFilters({
@@ -99,8 +147,15 @@ export function IssueTracker() {
 		isInScope: () => true,
 		initialScope: project,
 	});
-	const text = inProject ? words : search;
-	const setText = inProject ? setWords : setSearch;
+	const text = state.target === "issues" ? search : state.texts[state.target];
+	const setText = (value: string) => {
+		if (state.target === "issues") setSearch(value);
+		else dispatch({ type: "text", target: state.target, text: value });
+		if (inLocations) {
+			setShowLocations(true);
+			setIndex(0);
+		}
+	};
 	useFindShortcut(inputRef, true);
 
 	React.useEffect(() => {
@@ -112,7 +167,7 @@ export function IssueTracker() {
 	}, [narrow]);
 
 	const restore = (view: View) => {
-		setInProject(false);
+		dispatch({ type: "back" });
 		setSearch(view.search);
 		setConditions(view.conditions);
 		setOrder(view.order);
@@ -137,6 +192,7 @@ export function IssueTracker() {
 	};
 	const panel = (
 		<FilterPanel
+			onActivate={targetIssues}
 			filters={filters}
 			field={field}
 			onField={edit}
@@ -159,16 +215,20 @@ export function IssueTracker() {
 		markFiltered: false,
 	};
 
-	return (
+	const workspace = (
 		<main
 			className={styles.workspace}
 			onKeyDown={(event) => {
 				if (event.key !== "Escape" || event.defaultPrevented) return;
 				if (inProject) {
 					if (preview) setPreview(null);
-					else setInProject(false);
+					else dispatch({ type: "back" });
 					inputRef.current?.focus();
-				} else if (open && !views) close();
+				} else if (inLocations && text) {
+					setText("");
+					inputRef.current?.focus();
+				} else if (compact && showLocations) closeLocations();
+				else if (open && !views) close();
 			}}
 		>
 			<header className={styles.header}>
@@ -184,17 +244,30 @@ export function IssueTracker() {
 					<Icon href={svgChevronRight} />
 					<span className={styles.muted}>Issue tracker</span>
 				</div>
-				<div className={styles.search}>
+				<div className={styles.search} data-locations={inLocations}>
 					<div className={styles.target}>
 						<select
 							aria-label="Search target"
-							value={inProject ? "Project" : "Issues"}
+							value={
+								inProject ? "Project" : inLocations ? "Locations" : "Issues"
+							}
 							onChange={(event) => {
-								setInProject(event.target.value === "Project");
+								const value = event.target.value;
+								dispatch({
+									type: "target",
+									target:
+										value === "Project"
+											? "project"
+											: value === "Locations"
+												? "places"
+												: "issues",
+								});
+								if (value === "Locations") setShowLocations(true);
 								inputRef.current?.focus();
 							}}
 						>
 							<option>Issues</option>
+							<option>Locations</option>
 							<option>Project</option>
 						</select>
 						<Icon href={svgChevronDown} />
@@ -202,29 +275,69 @@ export function IssueTracker() {
 					<Icon href={svgSearch} />
 					<input
 						ref={inputRef}
-						aria-label={inProject ? "Search project" : "Search issues"}
+						aria-label={
+							inProject
+								? "Search project"
+								: inLocations
+									? "Find a location"
+									: "Search issues"
+						}
 						aria-keyshortcuts={findShortcut.aria}
 						placeholder={
 							inProject
 								? "Search places, issues and documents"
-								: "Search by ID or title"
+								: inLocations
+									? "Find a location"
+									: "Search by ID or title"
 						}
 						value={text}
-						onChange={(event) => {
-							setText(event.target.value);
-							setPreview(null);
+						onFocus={() => {
+							if (inLocations) setShowLocations(true);
 						}}
+						onChange={(event) => setText(event.target.value)}
 						onKeyDown={(event) => {
 							if (
 								inProject &&
 								(event.key === "Enter" || event.key === "ArrowDown")
 							)
 								focusFirstRow(listRef.current);
+							if (inLocations && active) {
+								if (event.key === "Enter") pick(active.path);
+								if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+									event.preventDefault();
+									move(event.key === "ArrowDown" ? 1 : -1);
+								}
+							}
 						}}
 					/>
+					{query && (
+						<div className={styles.locationMatches}>
+							<span role="status" aria-label={active?.path}>
+								{active ? `${index + 1} of ${locations.length}` : "No matches"}
+							</span>
+							{locations.length > 1 && (
+								<>
+									<IconButton
+										size="small"
+										label="Previous location"
+										onClick={() => move(-1)}
+									>
+										<Icon href={svgChevronUp} />
+									</IconButton>
+									<IconButton
+										size="small"
+										label="Next location"
+										onClick={() => move(1)}
+									>
+										<Icon href={svgChevronDown} />
+									</IconButton>
+								</>
+							)}
+						</div>
+					)}
 					{text ? (
 						<IconButton
-							label="Clear search"
+							label={inLocations ? "Clear location search" : "Clear search"}
 							size="small"
 							onClick={() => {
 								setText("");
@@ -248,7 +361,7 @@ export function IssueTracker() {
 						Saved views
 					</Button>
 					<span className={styles.divider} />
-					<Avatar className={styles.avatar}>JB</Avatar>
+					<Avatar className={styles.avatar}>JL</Avatar>
 				</div>
 			</header>
 			<SavedViews
@@ -273,7 +386,7 @@ export function IssueTracker() {
 							inputRef.current?.focus();
 						}}
 						onBack={() => {
-							setInProject(false);
+							dispatch({ type: "back" });
 							inputRef.current?.focus();
 						}}
 						onLeaveStart={() => inputRef.current?.focus()}
@@ -282,16 +395,29 @@ export function IssueTracker() {
 							setScope(next.scope);
 							setSearch(next.search);
 							setConditions(next.conditions);
-							setInProject(false);
+							dispatch({ type: "back" });
 							requestAnimationFrame(() => headingRef.current?.focus());
 						}}
 					/>
 				</div>
 			) : (
-				<div className={styles.body}>
+				<div className={styles.body} data-locations={inLocations}>
+					{showLocations && (
+						<Locations
+							current={filters}
+							found={locations}
+							active={active}
+							onPick={pick}
+							onClose={closeLocations}
+							onActivate={targetLocations}
+							onSearch={openLocations}
+						/>
+					)}
 					<section
 						className={styles.results}
 						aria-labelledby="issues"
+						onFocusCapture={targetIssues}
+						onClickCapture={targetIssues}
 						onClick={(event) => {
 							if (
 								!pinned &&
@@ -306,10 +432,34 @@ export function IssueTracker() {
 						<div className={styles.toolbar}>
 							<h1 id="issues" tabIndex={-1} ref={headingRef}>
 								Issues
+								{scope === rootPlace && (
+									<span className={styles.projectLabel}> across Riverside</span>
+								)}
 							</h1>
 							<span className={styles.badge}>
 								{matches.length} of {total}
 							</span>
+							{scope !== rootPlace && (
+								<div className={styles.path}>
+									<Icon href={svgLocation} />
+									{scope.split(" / ").map((name, i) => (
+										<React.Fragment key={name}>
+											{i > 0 && <Icon href={svgChevronRight} />}
+											<span>{name}</span>
+										</React.Fragment>
+									))}
+									<IconButton
+										size="small"
+										label="All locations"
+										onClick={() => {
+											setScope(rootPlace);
+											headingRef.current?.focus();
+										}}
+									>
+										<Icon href={svgDismiss} />
+									</IconButton>
+								</div>
+							)}
 							<SettledStatus>{describeTableCount(filters)}</SettledStatus>
 							<div className={styles.spacer} />
 							{layout === "table" && hidden.length > 0 && (
@@ -323,31 +473,34 @@ export function IssueTracker() {
 										: "Show all columns"}
 								</Button>
 							)}
-							<Button
-								ref={toggleRef}
-								variant="outlined"
-								aria-expanded={open}
-								className={styles.filters}
-								startIcon={<Icon href={svgFilter} />}
-								onClick={() => (open ? close() : edit(""))}
-							>
-								Filters{count > 0 ? ` ${count}` : ""}
-							</Button>
-							<SortControl order={order} onOrder={setOrder} />
-							<span className={styles.divider} />
-							<LayoutSwitch
-								labels="icons"
-								value={layout}
-								onChange={setLayout}
-							/>
+							<div className={styles.viewTools}>
+								<Button
+									ref={toggleRef}
+									variant="outlined"
+									aria-expanded={open}
+									className={styles.filters}
+									color={open ? "primary" : undefined}
+									startIcon={<Icon href={svgFilter} />}
+									onClick={() => (open ? close() : edit(""))}
+								>
+									Filters{count > 0 ? ` ${count}` : ""}
+								</Button>
+								<SortControl order={order} onOrder={setOrder} />
+								<span className={styles.divider} />
+								<LayoutSwitch
+									labels="icons"
+									value={layout}
+									onChange={setLayout}
+								/>
+							</div>
 						</div>
 						<div className={styles.toolbar}>
-							{scope !== rootPlace && (
+							{search.trim() && matches.length > 0 && (
 								<Chip
 									variant="outlined"
-									label={scope}
-									deleteLabel="All places"
-									onDelete={() => setScope(rootPlace)}
+									label={`Issues: ${search}`}
+									deleteLabel="Clear issue search"
+									onDelete={() => setSearch("")}
 								/>
 							)}
 							{filters.fields.map(
@@ -439,5 +592,20 @@ export function IssueTracker() {
 				</div>
 			)}
 		</main>
+	);
+	return (
+		<Shell
+			locationsOpen={showLocations && !inProject}
+			locationsRef={locationToggle}
+			onToggleLocations={
+				showLocations && !inProject ? closeLocations : openLocations
+			}
+			onIssues={() => {
+				targetIssues();
+				requestAnimationFrame(() => headingRef.current?.focus());
+			}}
+		>
+			{workspace}
+		</Shell>
 	);
 }
