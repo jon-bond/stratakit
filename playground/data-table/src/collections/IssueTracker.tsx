@@ -18,6 +18,7 @@ import { svgDismiss } from "@stratakit/icons/dismiss";
 import { svgFilter } from "@stratakit/icons/filter";
 import { svgFolder } from "@stratakit/icons/folder";
 import { svgLocation } from "@stratakit/icons/location";
+import { svgPanelExpandLeft } from "@stratakit/icons/panel-expand-left";
 import { svgSavedViews } from "@stratakit/icons/saved-views";
 import { svgSearch } from "@stratakit/icons/search";
 import { svgVisibilityShow } from "@stratakit/icons/visibility-show";
@@ -430,6 +431,16 @@ export function IssueTracker() {
 						}}
 					>
 						<div className={styles.toolbar}>
+							{!showLocations && (
+								<IconButton
+									ref={locationToggle}
+									label="Show locations"
+									aria-expanded={false}
+									onClick={openLocations}
+								>
+									<Icon href={svgPanelExpandLeft} />
+								</IconButton>
+							)}
 							<h1 id="issues" tabIndex={-1} ref={headingRef}>
 								Issues
 								{scope === rootPlace && (
@@ -595,11 +606,6 @@ export function IssueTracker() {
 	);
 	return (
 		<Shell
-			locationsOpen={showLocations && !inProject}
-			locationsRef={locationToggle}
-			onToggleLocations={
-				showLocations && !inProject ? closeLocations : openLocations
-			}
 			onIssues={() => {
 				targetIssues();
 				requestAnimationFrame(() => headingRef.current?.focus());

@@ -83,7 +83,12 @@ export function Locations({
 			<div className={styles.heading}>
 				<TargetIcon target="places" />
 				<h2>Locations</h2>
-				<IconButton label="Collapse locations" onClick={onClose}>
+				<IconButton
+					label="Collapse locations"
+					aria-expanded={true}
+					aria-controls="locations-panel"
+					onClick={onClose}
+				>
 					<Icon href={svgPanelCollapseLeft} />
 				</IconButton>
 			</div>

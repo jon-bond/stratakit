@@ -86,20 +86,8 @@
 		background: color-mix(in srgb, var(--stratakit-color-bg-accent-base) 16%, transparent);
 		font-weight: 500;
 	}
-	&:where(button) {
-		inline-size: 100%;
-		overflow: hidden;
-		cursor: pointer;
-		margin-block-start: 0.125rem;
-		> svg:last-child {
-			margin-inline-start: auto;
-		}
-		&[aria-expanded="true"] > svg {
-			color: var(--stratakit-color-icon-accent-strong);
-		}
-	}
 	@media (any-hover: hover) {
-		&:where(button:hover, a:hover) {
+		&:where(a:hover) {
 			background: var(--stratakit-color-bg-neutral-base);
 		}
 	}

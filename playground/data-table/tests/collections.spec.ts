@@ -200,7 +200,7 @@ test("locations scope the results independently of issue filters", async ({
 	await expect(rows(page)).toHaveText(["I-124"]);
 	await button(page, "All locations").click();
 	await expect(rows(page)).toHaveCount(6);
-	await button(page, "Locations").click();
+	await button(page, "Show locations").click();
 	await north.click();
 	await button(page, "Clear filters").click();
 	await expect(rows(page)).toHaveCount(5);
@@ -238,7 +238,7 @@ test("finding a deck highlights both locations without replacing the issue searc
 test("locations can be opened and dismissed on a phone", async ({ page }) => {
 	await page.setViewportSize({ width: 320, height: 680 });
 	await page.goto("/#/collections");
-	await button(page, "Locations").click();
+	await button(page, "Show locations").click();
 	await page.getByLabel("Find a location").fill("deck");
 	await page.getByRole("button", { name: /^North span \/ Deck/ }).click();
 	await expect(
@@ -254,19 +254,23 @@ test("locations can be opened and dismissed on a phone", async ({ page }) => {
 	).toBe(0);
 });
 
-test("the project sidebar toggles Locations and search follows the active pane", async ({
+test("the Issues workspace owns the Locations drawer and search follows the active pane", async ({
 	page,
 }) => {
 	await page.setViewportSize({ width: 1728, height: 901 });
 	await page.goto("/#/collections");
 	const nav = page.getByRole("navigation", { name: "Project" });
-	const toggle = nav.getByRole("button", { name: "Locations" });
+	await expect(nav.getByText("Locations")).toHaveCount(0);
+	const toggle = page
+		.getByRole("region", { name: /^Issues/ })
+		.getByRole("button", { name: "Show locations" });
 	const panel = page.getByRole("navigation", { name: "Locations" });
 	const target = page.getByLabel("Search target");
 	await expect(
 		nav.getByRole("link", { name: "Issue tracker" }),
 	).toHaveAttribute("aria-current", "page");
-	await expect(toggle).toHaveAttribute("aria-expanded", "true");
+	await expect(toggle).toBeHidden();
+	await expect(panel).toBeVisible();
 	const filters = button(page, "Filters 1");
 	const accent = await nav
 		.getByRole("link", { name: "Issue tracker" })
@@ -280,12 +284,14 @@ test("the project sidebar toggles Locations and search follows the active pane",
 	await expect(page.getByLabel("Search issues")).toHaveValue("deck");
 	await panel.getByRole("heading").click();
 	await expect(page.getByLabel("Find a location")).toHaveValue("north");
-	await toggle.click();
+	await button(page, "Collapse locations").click();
 	await expect(panel).toBeHidden();
 	await expect(target).toHaveValue("Issues");
 	await button(page, "Collapse navigation").click();
 	await toggle.click();
 	await expect(panel).toBeVisible();
+	await expect(toggle).toBeHidden();
+	await expect(page.getByLabel("Find a location")).toBeFocused();
 	await expect(page.getByLabel("Find a location")).toHaveValue("north");
 	await button(page, "Collapse locations").click();
 	await expect(toggle).toBeFocused();

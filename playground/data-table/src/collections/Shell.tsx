@@ -11,14 +11,11 @@ import { svgChartLineLarge } from "@stratakit/icons/chart-line";
 import { svgDocumentLarge } from "@stratakit/icons/document";
 import { svgFeedback } from "@stratakit/icons/feedback";
 import { svgHelpLarge } from "@stratakit/icons/help";
-import { svgHierarchyTreeLarge } from "@stratakit/icons/hierarchy-tree";
 import { svgHomeLarge } from "@stratakit/icons/home";
 import { svgIssueLarge } from "@stratakit/icons/issue";
 import { svgModelLarge } from "@stratakit/icons/model";
 import { svgMoreVertical } from "@stratakit/icons/more-vertical";
 import { svgNotificationsLarge } from "@stratakit/icons/notifications";
-import { svgPanelCollapseLeft } from "@stratakit/icons/panel-collapse-left";
-import { svgPanelExpandLeft } from "@stratakit/icons/panel-expand-left";
 import { svgProjectLarge } from "@stratakit/icons/project";
 import { svgSettingsLarge } from "@stratakit/icons/settings";
 import { svgSupportLarge } from "@stratakit/icons/support";
@@ -46,16 +43,12 @@ const storageKey = "playground-nav-expanded";
 
 interface ShellProps {
 	children: React.ReactNode;
-	locationsOpen: boolean;
-	onToggleLocations: () => void;
-	locationsRef: React.Ref<HTMLButtonElement>;
 	onIssues: () => void;
 }
 
 /** Project navigation and header around a full-window workspace. */
 export function Shell(props: ShellProps) {
-	const { children, locationsOpen, onToggleLocations, locationsRef, onIssues } =
-		props;
+	const { children, onIssues } = props;
 	const [expanded, setExpanded] = React.useState(() => {
 		const stored = localStorage.getItem(storageKey);
 		if (stored) return stored === "true";
@@ -76,43 +69,16 @@ export function Shell(props: ShellProps) {
 						{destinations.map(([label, icon]) => (
 							<li key={label}>
 								{label === "Issue tracker" ? (
-									<>
-										<a
-											href="#/collections"
-											aria-current="page"
-											className={styles.item}
-											title={expanded ? undefined : label}
-											onClick={onIssues}
-										>
-											<Icon href={icon} size="large" />
-											<span>{label}</span>
-										</a>
-										<button
-											type="button"
-											ref={locationsRef}
-											className={styles.item}
-											title={
-												locationsOpen ? "Hide locations" : "Show locations"
-											}
-											aria-expanded={locationsOpen}
-											aria-controls={
-												locationsOpen ? "locations-panel" : undefined
-											}
-											onClick={onToggleLocations}
-										>
-											<Icon href={svgHierarchyTreeLarge} size="large" />
-											<span>Locations</span>
-											{expanded && (
-												<Icon
-													href={
-														locationsOpen
-															? svgPanelCollapseLeft
-															: svgPanelExpandLeft
-													}
-												/>
-											)}
-										</button>
-									</>
+									<a
+										href="#/collections"
+										aria-current="page"
+										className={styles.item}
+										title={expanded ? undefined : label}
+										onClick={onIssues}
+									>
+										<Icon href={icon} size="large" />
+										<span>{label}</span>
+									</a>
 								) : (
 									<NavItem label={label} icon={icon} expanded={expanded} />
 								)}
