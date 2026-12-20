@@ -25,7 +25,6 @@
 .totals,
 .person,
 .impact,
-.status,
 .column,
 .sortLabel,
 .columnMenu,
@@ -309,8 +308,12 @@
 	line-height: 1rem;
 	color: var(--stratakit-color-text-neutral-secondary);
 }
-.status {
-	gap: 0.5rem;
+.grid .status {
+	background-color: color-mix(in srgb, currentColor 12%, transparent);
+	border-radius: var(--stratakit-radius-sm);
+	box-shadow: none;
+	font-weight: 500;
+	white-space: nowrap;
 }
 .impact {
 	font-weight: 500;

@@ -302,3 +302,26 @@ test("the Issues workspace owns the Locations drawer and search follows the acti
 		accent,
 	);
 });
+
+test("the grid shows a read-only badge for every issue status", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1728, height: 2300 });
+	await page.goto("/#/collections");
+	await button(page, "Clear filters").click();
+	const grid = page.getByRole("table", { name: "Issues" });
+
+	const colors = new Set<string>();
+	for (const name of ["Open", "In review", "Closed", "Rejected"]) {
+		const cell = grid.getByRole("cell", { name, exact: true }).first();
+		const badge = cell.getByText(name, { exact: true });
+		await expect(badge).toBeVisible();
+		await expect(cell.locator("svg, button")).toHaveCount(0);
+		colors.add(await badge.evaluate((el) => getComputedStyle(el).color));
+	}
+	expect(colors.size).toBe(4);
+	const { violations } = await new AxeBuilder({ page })
+		.include("table")
+		.analyze();
+	expect(violations).toEqual([]);
+});
