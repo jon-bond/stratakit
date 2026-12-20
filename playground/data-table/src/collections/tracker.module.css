@@ -108,7 +108,8 @@
 		color: var(--stratakit-color-text-neutral-primary);
 		background: none;
 		border: 0;
-		outline: none;
+		/* The focus indicator surrounds the entire search bar. */
+		outline-color: transparent;
 		block-size: 100%;
 	}
 	> input::placeholder {
