@@ -160,18 +160,17 @@ test("date, priority and the sort controls stay in sync with the table", async (
 	await expect(rows(page).first()).toHaveText("I-101");
 });
 
-test("the platform navigation collapses to icons and remembers it", async ({
+test("the project navigation collapses to icons and remembers it", async ({
 	page,
 }) => {
 	await page.goto("/#/collections");
-	const nav = page.getByRole("navigation", { name: "Platform" });
+	const nav = page.getByRole("navigation", { name: "Project" });
 	await expect(nav).toHaveCSS("width", "240px");
 	await button(page, "Collapse navigation").click();
 	await expect(nav).toHaveCSS("width", "56px");
-	await expect(nav.getByRole("link", { name: "Home" })).toHaveAttribute(
-		"title",
-		"Home",
-	);
+	await expect(
+		nav.getByRole("link", { name: "Issue tracker" }),
+	).toHaveAttribute("title", "Issue tracker");
 	await page.reload();
 	await expect(button(page, "Expand navigation")).toHaveAttribute(
 		"aria-expanded",
@@ -181,4 +180,181 @@ test("the platform navigation collapses to icons and remembers it", async ({
 	expect(violations).toEqual([]);
 	await button(page, "Expand navigation").click();
 	await expect(nav).toHaveCSS("width", "240px");
+});
+
+test("locations scope the results independently of issue filters", async ({
+	page,
+}) => {
+	await page.goto("/#/collections");
+	const panel = page.getByRole("navigation", { name: "Locations" });
+	const north = panel.getByRole("button", { name: /^North span \/ Deck/ });
+	await expect(north).toContainText("1");
+	await button(page, "Collapse North span").click();
+	await expect(north).toBeHidden();
+	await button(page, "Expand North span").click();
+	await north.click();
+	await expect(north).toHaveAttribute("aria-current", "location");
+	await expect(rows(page)).toHaveText(["I-124"]);
+	await expect(page.getByText("1 of 5", { exact: true })).toBeVisible();
+	await button(page, "Collapse locations").click();
+	await expect(rows(page)).toHaveText(["I-124"]);
+	await button(page, "All locations").click();
+	await expect(rows(page)).toHaveCount(6);
+	await button(page, "Show locations").click();
+	await north.click();
+	await button(page, "Clear filters").click();
+	await expect(rows(page)).toHaveCount(5);
+	await expect(north).toContainText("5");
+	await panel.getByRole("button", { name: /^Riverside bridge/ }).click();
+	await expect(rows(page)).toHaveCount(30);
+});
+
+test("finding a deck highlights both locations without replacing the issue search", async ({
+	page,
+}) => {
+	await page.goto("/#/collections");
+	await page.getByLabel("Search issues").fill("deck");
+	await button(page, "Collapse South span").click();
+	const target = page.getByLabel("Search target");
+	await expect(target).toHaveValue("Locations");
+	const find = page.getByLabel("Find a location");
+	await find.fill("deck");
+	await expect(page.getByText("1 of 2", { exact: true })).toBeVisible();
+	await expect(rows(page)).toHaveText(["I-124"]);
+	await find.press("ArrowDown");
+	const south = page.getByRole("button", { name: /^South span \/ Deck/ });
+	await expect(south).toBeVisible();
+	await find.press("Enter");
+	await expect(south).toHaveAttribute("aria-current", "location");
+	await expect(page.getByText("No matching issues")).toBeVisible();
+	await button(page, "Clear location search").click();
+	await expect(south).toHaveAttribute("aria-current", "location");
+	await target.selectOption("Issues");
+	await expect(page.getByLabel("Search issues")).toHaveValue("deck");
+	await button(page, "Clear search").click();
+	await expect(rows(page)).toHaveText(["I-112", "I-117"]);
+});
+
+test("locations can be opened and dismissed on a phone", async ({ page }) => {
+	await page.setViewportSize({ width: 320, height: 680 });
+	await page.goto("/#/collections");
+	await button(page, "Show locations").click();
+	await page.getByLabel("Find a location").fill("deck");
+	await page.getByRole("button", { name: /^North span \/ Deck/ }).click();
+	await expect(
+		page.getByRole("navigation", { name: "Locations" }),
+	).toBeHidden();
+	await expect(rows(page)).toHaveText(["I-124"]);
+	await button(page, "All locations").click();
+	await expect(rows(page)).toHaveCount(6);
+	expect(
+		await page
+			.getByRole("main")
+			.evaluate((el) => el.scrollWidth - el.clientWidth),
+	).toBe(0);
+});
+
+test("the Issues workspace owns the Locations drawer and search follows the active pane", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1728, height: 901 });
+	await page.goto("/#/collections");
+	const nav = page.getByRole("navigation", { name: "Project" });
+	await expect(nav.getByText("Locations")).toHaveCount(0);
+	const toggle = page
+		.getByRole("region", { name: /^Issues/ })
+		.getByRole("button", { name: "Show locations" });
+	const panel = page.getByRole("navigation", { name: "Locations" });
+	const target = page.getByLabel("Search target");
+	await expect(
+		nav.getByRole("link", { name: "Issue tracker" }),
+	).toHaveAttribute("aria-current", "page");
+	await expect(toggle).toBeHidden();
+	await expect(panel).toBeVisible();
+	const filters = button(page, "Filters 1");
+	const accent = await nav
+		.getByRole("link", { name: "Issue tracker" })
+		.evaluate((el) => getComputedStyle(el).color);
+	await expect(filters.locator("svg").first()).toHaveCSS("color", accent);
+	await page.getByLabel("Search issues").fill("deck");
+	await panel.getByRole("button", { name: /^North span \/ Deck/ }).focus();
+	await expect(target).toHaveValue("Locations");
+	await page.getByLabel("Find a location").fill("north");
+	await rows(page).first().click();
+	await expect(page.getByLabel("Search issues")).toHaveValue("deck");
+	await panel.getByRole("heading").click();
+	await expect(page.getByLabel("Find a location")).toHaveValue("north");
+	await button(page, "Collapse locations").click();
+	await expect(panel).toBeHidden();
+	await expect(target).toHaveValue("Issues");
+	await button(page, "Collapse navigation").click();
+	await toggle.click();
+	await expect(panel).toBeVisible();
+	await expect(toggle).toBeHidden();
+	await expect(page.getByLabel("Find a location")).toBeFocused();
+	await expect(page.getByLabel("Find a location")).toHaveValue("north");
+	await button(page, "Collapse locations").click();
+	await expect(toggle).toBeFocused();
+	await expect(toggle).toHaveAttribute("aria-expanded", "false");
+	await button(page, "Clear filters").click();
+	await expect(button(page, "Filters").locator("svg").first()).toHaveCSS(
+		"color",
+		accent,
+	);
+});
+
+test("the grid shows a read-only badge for every issue status", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1728, height: 2300 });
+	await page.goto("/#/collections");
+	await button(page, "Clear filters").click();
+	const grid = page.getByRole("table", { name: "Issues" });
+
+	const colors = new Set<string>();
+	for (const name of ["Open", "In review", "Closed", "Rejected"]) {
+		const cell = grid.getByRole("cell", { name, exact: true }).first();
+		const badge = cell.getByText(name, { exact: true });
+		await expect(badge).toBeVisible();
+		await expect(cell.locator("svg, button")).toHaveCount(0);
+		colors.add(await badge.evaluate((el) => getComputedStyle(el).color));
+	}
+	expect(colors.size).toBe(4);
+	const { violations } = await new AxeBuilder({ page })
+		.include("table")
+		.analyze();
+	expect(violations).toEqual([]);
+});
+
+test("the sticky Status header covers badges scrolling beneath it", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1728, height: 780 });
+	await page.goto("/#/collections");
+	await button(page, "Clear filters").click();
+	const grid = page.getByRole("region", { name: "Issue results" });
+	const header = grid.getByRole("columnheader", { name: /^Status/ });
+	const badge = grid
+		.getByRole("cell", { name: "Open", exact: true })
+		.first()
+		.getByText("Open");
+	const center = (element: Element) => {
+		const { top, height } = element.getBoundingClientRect();
+		return top + height / 2;
+	};
+	const offset =
+		(await badge.evaluate(center)) - (await header.evaluate(center));
+	await grid.evaluate((el, offset) => {
+		el.scrollTop = offset;
+	}, offset);
+	await expect
+		.poll(() =>
+			badge.evaluate((el) => {
+				const { left, top, width, height } = el.getBoundingClientRect();
+				return document
+					.elementFromPoint(left + width / 2, top + height / 2)
+					?.closest("th")?.textContent;
+			}),
+		)
+		.toBe("Status");
 });

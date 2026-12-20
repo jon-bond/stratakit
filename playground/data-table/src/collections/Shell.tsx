@@ -6,42 +6,36 @@ import * as React from "react";
 import Avatar from "@mui/material/Avatar";
 import Button from "@mui/material/Button";
 import IconButton from "@mui/material/IconButton";
-import { svgAISparkleLarge } from "@stratakit/icons/ai-sparkle";
 import { svgBrandBentleySystemsLarge } from "@stratakit/icons/brand-bentley-systems";
 import { svgChartLineLarge } from "@stratakit/icons/chart-line";
-import { svgDownloadLarge } from "@stratakit/icons/download";
+import { svgDocumentLarge } from "@stratakit/icons/document";
 import { svgFeedback } from "@stratakit/icons/feedback";
-import { svgGridLarge } from "@stratakit/icons/grid";
 import { svgHelpLarge } from "@stratakit/icons/help";
 import { svgHomeLarge } from "@stratakit/icons/home";
-import { svgListLarge } from "@stratakit/icons/list";
+import { svgIssueLarge } from "@stratakit/icons/issue";
+import { svgModelLarge } from "@stratakit/icons/model";
 import { svgMoreVertical } from "@stratakit/icons/more-vertical";
 import { svgNotificationsLarge } from "@stratakit/icons/notifications";
-import { svgPortalConnectLarge } from "@stratakit/icons/portal-connect";
+import { svgProjectLarge } from "@stratakit/icons/project";
 import { svgSettingsLarge } from "@stratakit/icons/settings";
-import { svgSubscriptionsLarge } from "@stratakit/icons/subscriptions";
 import { svgSupportLarge } from "@stratakit/icons/support";
-import { svgUsersLarge } from "@stratakit/icons/users";
 import { Icon } from "@stratakit/mui";
 
 import styles from "./shell.module.css";
 
 const destinations = [
-	["Home", svgHomeLarge],
-	["Subscriptions", svgSubscriptionsLarge],
-	["Users", svgUsersLarge],
-	["Products", svgGridLarge],
-	["Data agreements", svgListLarge],
-	["Account", svgSettingsLarge],
-	["AI access", svgAISparkleLarge],
-	["Downloads", svgDownloadLarge],
-	["Analytics", svgChartLineLarge],
-	["CONNECT", svgPortalConnectLarge],
+	["All projects", svgProjectLarge],
+	["Overview", svgHomeLarge],
+	["Models", svgModelLarge],
+	["Documents", svgDocumentLarge],
+	["Issue tracker", svgIssueLarge],
+	["Reports", svgChartLineLarge],
+	["Project settings", svgSettingsLarge],
 ] as const;
 
 const utilities = [
-	["Internal support", svgSupportLarge],
-	["Support", svgHelpLarge],
+	["Contact IT", svgSupportLarge],
+	["Help centre", svgHelpLarge],
 	["Notifications", svgNotificationsLarge],
 ] as const;
 
@@ -49,11 +43,12 @@ const storageKey = "playground-nav-expanded";
 
 interface ShellProps {
 	children: React.ReactNode;
+	onIssues: () => void;
 }
 
-/** Admin platform bar and header around a full-window workspace. */
+/** Project navigation and header around a full-window workspace. */
 export function Shell(props: ShellProps) {
-	const { children } = props;
+	const { children, onIssues } = props;
 	const [expanded, setExpanded] = React.useState(() => {
 		const stored = localStorage.getItem(storageKey);
 		if (stored) return stored === "true";
@@ -66,13 +61,38 @@ export function Shell(props: ShellProps) {
 	return (
 		<div className={styles.shell}>
 			<div className={styles.rail} data-expanded={expanded}>
-				<nav id="platform-nav" className={styles.bar} aria-label="Platform">
+				<nav id="project-nav" className={styles.bar} aria-label="Project">
 					<div className={styles.brand}>
 						<Icon href={svgBrandBentleySystemsLarge} size="large" />
 					</div>
-					<NavItems items={destinations} expanded={expanded} />
+					<ul className={styles.items}>
+						{destinations.map(([label, icon]) => (
+							<li key={label}>
+								{label === "Issue tracker" ? (
+									<a
+										href="#/collections"
+										aria-current="page"
+										className={styles.item}
+										title={expanded ? undefined : label}
+										onClick={onIssues}
+									>
+										<Icon href={icon} size="large" />
+										<span>{label}</span>
+									</a>
+								) : (
+									<NavItem label={label} icon={icon} expanded={expanded} />
+								)}
+							</li>
+						))}
+					</ul>
 					<div className={styles.spacer} />
-					<NavItems items={utilities} expanded={expanded} tray />
+					<ul className={`${styles.items} ${styles.tray}`}>
+						{utilities.map(([label, icon]) => (
+							<li key={label}>
+								<NavItem label={label} icon={icon} expanded={expanded} />
+							</li>
+						))}
+					</ul>
 					<div
 						className={styles.account}
 						title={expanded ? undefined : "Jordan Lee"}
@@ -89,7 +109,7 @@ export function Shell(props: ShellProps) {
 					className={styles.toggle}
 					aria-label={expanded ? "Collapse navigation" : "Expand navigation"}
 					aria-expanded={expanded}
-					aria-controls="platform-nav"
+					aria-controls="project-nav"
 					onClick={toggle}
 				>
 					<svg width="12" height="12" fill="none" aria-hidden="true">
@@ -102,7 +122,7 @@ export function Shell(props: ShellProps) {
 			</div>
 			<div className={styles.content}>
 				<header className={styles.header}>
-					<strong>Bentley Systems Inc - Admin</strong>
+					<strong>Bentley Systems Inc</strong>
 					<div className={styles.spacer} />
 					<Button
 						variant="outlined"
@@ -121,30 +141,20 @@ export function Shell(props: ShellProps) {
 	);
 }
 
-interface NavItemsProps {
-	items: ReadonlyArray<readonly [string, string]>;
-	/** Collapsed items show only the icon, with the label as a tooltip. */
+/** Other project destinations are visual context in this single-page prototype. */
+function NavItem({
+	label,
+	icon,
+	expanded,
+}: {
+	label: string;
+	icon: string;
 	expanded: boolean;
-	/** Bottom group, separated from the destinations above. */
-	tray?: boolean;
-}
-
-function NavItems(props: NavItemsProps) {
-	const { items, expanded, tray } = props;
+}) {
 	return (
-		<ul className={tray ? `${styles.items} ${styles.tray}` : styles.items}>
-			{items.map(([label, icon]) => (
-				<li key={label}>
-					<a
-						href="#/collections"
-						className={styles.item}
-						title={expanded ? undefined : label}
-					>
-						<Icon href={icon} size="large" />
-						<span>{label}</span>
-					</a>
-				</li>
-			))}
-		</ul>
+		<div className={styles.item} title={expanded ? undefined : label}>
+			<Icon href={icon} size="large" />
+			<span>{label}</span>
+		</div>
 	);
 }

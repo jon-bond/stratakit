@@ -7,7 +7,6 @@ import { Root } from "@stratakit/mui";
 import { createRoot } from "react-dom/client";
 import App, { subscribeToHash } from "./App.tsx";
 import { IssueTracker } from "./collections/IssueTracker.tsx";
-import { Shell } from "./collections/Shell.tsx";
 
 const storageKey = "playground-color-scheme";
 
@@ -28,9 +27,7 @@ function Playground() {
 	return (
 		<Root colorScheme={standalone ? "dark" : colorScheme}>
 			{standalone ? (
-				<Shell>
-					<IssueTracker />
-				</Shell>
+				<IssueTracker />
 			) : (
 				<App
 					colorScheme={colorScheme}

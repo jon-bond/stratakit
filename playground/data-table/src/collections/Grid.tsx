@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 import * as React from "react";
 import Avatar from "@mui/material/Avatar";
+import Badge from "@mui/material/Badge";
 import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
 import Table from "@mui/material/Table";
@@ -14,11 +15,12 @@ import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import { svgArrowDown } from "@stratakit/icons/arrow-down";
 import { svgArrowUp } from "@stratakit/icons/arrow-up";
-import { svgCheckmark } from "@stratakit/icons/checkmark";
 import { svgChevronDown } from "@stratakit/icons/chevron-down";
 import { svgFilter } from "@stratakit/icons/filter";
+import { svgLocation } from "@stratakit/icons/location";
 import { svgVisibilityHide } from "@stratakit/icons/visibility-hide";
 import { Icon } from "@stratakit/mui";
+import { getIssuePlace } from "../contextual/project.ts";
 import { formatDate, getAccount } from "../filters/issues.ts";
 import { column, columns, defaultOrder } from "./model.ts";
 
@@ -175,6 +177,16 @@ export function Grid(props: GridProps) {
 	);
 }
 
+const statusColors = {
+	Open: "info",
+	"In review": "warning",
+	Closed: "success",
+	Rejected: "error",
+} as const satisfies Record<
+	Issue["status"],
+	React.ComponentProps<typeof Badge>["color"]
+>;
+
 interface ValueProps {
 	issue: Issue;
 	field: Column;
@@ -184,6 +196,16 @@ interface ValueProps {
 function Value(props: ValueProps) {
 	const { issue, field, maximum } = props;
 	switch (field) {
+		case "title":
+			return (
+				<>
+					{issue.title}
+					<small className={styles.location}>
+						<Icon href={svgLocation} />
+						{getIssuePlace(issue).replace(" / ", " · ")}
+					</small>
+				</>
+			);
 		case "assignee": {
 			const account = getAccount(issue.assignee);
 			if (!account) return issue.assignee;
@@ -204,12 +226,14 @@ function Value(props: ValueProps) {
 		}
 		case "status":
 			return (
-				<span className={styles.status}>
-					{issue.status === "Closed" && (
-						<Icon className={styles.accent} href={svgCheckmark} />
-					)}
-					{issue.status}
-				</span>
+				<Badge
+					variant="inline"
+					type="outlined"
+					size="small"
+					color={statusColors[issue.status]}
+					badgeContent={issue.status}
+					slotProps={{ badge: { className: styles.status } }}
+				/>
 			);
 		case "opened":
 			return <span className={styles.muted}>{formatDate(issue.opened)}</span>;
