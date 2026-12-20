@@ -309,6 +309,8 @@
 	color: var(--stratakit-color-text-neutral-secondary);
 }
 .grid .status {
+	/* Keep inline badges beneath the sticky column headers. */
+	z-index: auto;
 	background-color: color-mix(in srgb, currentColor 12%, transparent);
 	border-radius: var(--stratakit-radius-sm);
 	box-shadow: none;

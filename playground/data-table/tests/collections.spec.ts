@@ -325,3 +325,36 @@ test("the grid shows a read-only badge for every issue status", async ({
 		.analyze();
 	expect(violations).toEqual([]);
 });
+
+test("the sticky Status header covers badges scrolling beneath it", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1728, height: 780 });
+	await page.goto("/#/collections");
+	await button(page, "Clear filters").click();
+	const grid = page.getByRole("region", { name: "Issue results" });
+	const header = grid.getByRole("columnheader", { name: /^Status/ });
+	const badge = grid
+		.getByRole("cell", { name: "Open", exact: true })
+		.first()
+		.getByText("Open");
+	const center = (element: Element) => {
+		const { top, height } = element.getBoundingClientRect();
+		return top + height / 2;
+	};
+	const offset =
+		(await badge.evaluate(center)) - (await header.evaluate(center));
+	await grid.evaluate((el, offset) => {
+		el.scrollTop = offset;
+	}, offset);
+	await expect
+		.poll(() =>
+			badge.evaluate((el) => {
+				const { left, top, width, height } = el.getBoundingClientRect();
+				return document
+					.elementFromPoint(left + width / 2, top + height / 2)
+					?.closest("th")?.textContent;
+			}),
+		)
+		.toBe("Status");
+});
