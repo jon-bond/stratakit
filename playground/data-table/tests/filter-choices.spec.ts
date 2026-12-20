@@ -550,7 +550,16 @@ test.describe("11. How tall the table is", () => {
 		await page.keyboard.press("Escape");
 		await count(a, "4 of 30 issues");
 		expect(await rowIds(a)).toEqual(janeOpen);
-		await expect(scroller(a)).toHaveCount(0);
+		// All rows fit, but the filtered headers can still need sideways scrolling.
+		const box = a.getByRole("table").locator("..");
+		await expect
+			.poll(() => box.evaluate((el) => el.scrollHeight - el.clientHeight))
+			.toBe(0);
+		if (await box.evaluate((el) => el.scrollWidth > el.clientWidth)) {
+			await expect(scroller(a)).toHaveAttribute("tabindex", "0");
+		} else {
+			await expect(scroller(a)).toHaveCount(0);
+		}
 	});
 
 	test("B grows with the rows", async ({ page }) => {

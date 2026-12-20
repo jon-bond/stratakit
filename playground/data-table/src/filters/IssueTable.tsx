@@ -16,6 +16,7 @@ import {
 	tableFeatures,
 	useTable,
 } from "@tanstack/react-table";
+import { useTableScroll } from "../TableScroller.tsx";
 import { IssueFieldControl } from "./IssueFieldControls.tsx";
 import { describeAccount, formatDate, getAccount } from "./issues.ts";
 import { FieldHeader } from "./layouts.tsx";
@@ -124,15 +125,14 @@ export function IssueTable(props: IssueTableProps) {
 		headerSticksToWindow = false,
 	} = props;
 
-	const containerRef = React.useRef<HTMLDivElement>(null);
 	const scrolls = maxRows !== undefined && filters.matches.length > maxRows;
+	const { containerRef, fitsWidth, scrollProps } = useTableScroll(
+		labelledBy,
+		scrolls,
+	);
 	const maxHeight = useRowsHeight({
 		containerRef,
 		rows: scrolls ? maxRows : 0,
-	});
-	const fitsWidth = useFitsWidth({
-		containerRef,
-		enabled: headerSticksToWindow,
 	});
 	const sticksToWindow = headerSticksToWindow && fitsWidth;
 	const headerCellClass =
@@ -175,13 +175,7 @@ export function IssueTable(props: IssueTableProps) {
 					? { maxBlockSize: `min(${maxHeight}px, ${maxWindowShare})` }
 					: undefined
 			}
-			// A box that scrolls must be reachable, and named, from the keyboard.
-			{...(scrolls && {
-				// Not a region: several on a page would be landmarks with one name.
-				role: "group",
-				"aria-labelledby": labelledBy,
-				tabIndex: 0,
-			})}
+			{...scrollProps}
 		>
 			<Table aria-labelledby={labelledBy}>
 				<TableHead>
@@ -234,27 +228,6 @@ export function IssueTable(props: IssueTableProps) {
 			</Table>
 		</TableContainer>
 	);
-}
-
-/** Whether the table fits its container's width, so needs no sideways scroll. */
-function useFitsWidth(opts: {
-	containerRef: React.RefObject<HTMLDivElement | null>;
-	enabled: boolean;
-}) {
-	const { containerRef, enabled } = opts;
-	const [fits, setFits] = React.useState(false);
-	React.useLayoutEffect(() => {
-		const container = containerRef.current;
-		const table = container?.querySelector("table");
-		if (!enabled || !container || !table) return;
-		const measure = () => setFits(table.offsetWidth <= container.clientWidth);
-		measure();
-		const observer = new ResizeObserver(measure);
-		observer.observe(container);
-		observer.observe(table);
-		return () => observer.disconnect();
-	}, [containerRef, enabled]);
-	return fits;
 }
 
 /** A scrolling table leaves the rest of the window for the bar above it. */

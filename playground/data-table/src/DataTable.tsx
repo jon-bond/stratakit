@@ -8,7 +8,6 @@ import IconButton from "@mui/material/IconButton";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
-import TableContainer from "@mui/material/TableContainer";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import TableSortLabel from "@mui/material/TableSortLabel";
@@ -31,6 +30,7 @@ import {
 } from "@tanstack/react-table";
 import { models } from "./data.ts";
 import { SortMenu } from "./SortMenu.tsx";
+import { TableScroller } from "./TableScroller.tsx";
 
 import type {
 	ExpandedState,
@@ -145,6 +145,7 @@ export function DataTable(props: DataTableProps) {
 	} = props;
 
 	const captionId = React.useId();
+	const tableLabel = labelledBy ? `${labelledBy} ${captionId}` : captionId;
 
 	const [sorting, setSorting] = React.useState<SortingState>(() => {
 		const visible = initialSorting.filter(({ id }) =>
@@ -215,12 +216,8 @@ export function DataTable(props: DataTableProps) {
 					/>
 				)}
 			</div>
-			<TableContainer className={styles.scroller}>
-				<Table
-					aria-labelledby={
-						labelledBy ? `${labelledBy} ${captionId}` : captionId
-					}
-				>
+			<TableScroller className={styles.scroller} labelledBy={tableLabel}>
+				<Table aria-labelledby={tableLabel}>
 					<TableHead>
 						{table.getHeaderGroups().map((headerGroup) => (
 							<TableRow key={headerGroup.id}>
@@ -251,7 +248,7 @@ export function DataTable(props: DataTableProps) {
 						))}
 					</TableBody>
 				</Table>
-			</TableContainer>
+			</TableScroller>
 			{selectable && (
 				<p role="status" className={styles.count}>
 					{numberFormatter.format(selectedCount)}{" "}

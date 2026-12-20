@@ -160,6 +160,48 @@ test("date, priority and the sort controls stay in sync with the table", async (
 	await expect(rows(page).first()).toHaveText("I-101");
 });
 
+test("blocked site storage leaves controls usable and reports failed saves", async ({
+	page,
+}) => {
+	await page.addInitScript(() => {
+		Object.defineProperty(window, "localStorage", {
+			get() {
+				throw new DOMException("Blocked", "SecurityError");
+			},
+		});
+	});
+	await page.emulateMedia({ colorScheme: "dark" });
+	await page.goto("/#/table");
+	await button(page, "Switch to light theme").click();
+	await expect(page.locator("html")).toHaveAttribute(
+		"data-color-scheme",
+		"light",
+	);
+	await page.goto("/#/collections");
+	await button(page, "Collapse navigation").click();
+	await expect(button(page, "Expand navigation")).toBeVisible();
+	await button(page, "Save as view").click();
+	await page.getByLabel("View name").fill("Deck work");
+	await button(page, "Save view").click();
+	await expect(page.getByRole("alert")).toContainText("Couldn’t save");
+	await expect(page.getByLabel("View name")).toHaveValue("Deck work");
+});
+
+test("unreadable saved views fall back to the default view", async ({
+	page,
+}) => {
+	await page.goto("/#/collections");
+	for (const stored of ["invalid", "[]", "[{}]"]) {
+		await page.evaluate(
+			(value) => localStorage.setItem("riverside-views-v1", value),
+			stored,
+		);
+		await page.reload();
+		await button(page, "Saved views").click();
+		await expect(button(page, "Closed by impact")).toBeVisible();
+	}
+});
+
 test("the project navigation collapses to icons and remembers it", async ({
 	page,
 }) => {

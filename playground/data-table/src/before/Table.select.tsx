@@ -8,9 +8,9 @@ import Checkbox from "@mui/material/Checkbox";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
-import TableContainer from "@mui/material/TableContainer";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
+import { TableScroller } from "../TableScroller.tsx";
 
 import appStyles from "../App.module.css";
 
@@ -21,6 +21,7 @@ interface RowData {
 }
 
 export default () => {
+	const captionId = React.useId();
 	const rows: RowData[] = [
 		{ id: 1, name: "Cupcake", calories: 305 },
 		{ id: 2, name: "Eclair", calories: 262 },
@@ -57,16 +58,18 @@ export default () => {
 	const rowCount = rows.length;
 
 	return (
-		<TableContainer>
+		<TableScroller labelledBy={captionId}>
 			{/* The original's 650px minimum width is removed, so it isn't cut off here. */}
 			<Table>
-				<caption className={appStyles.visuallyHidden}>
+				<caption id={captionId} className={appStyles.visuallyHidden}>
 					Selectable dessert nutrition table, {numSelected} of {rowCount} rows
 					selected
 				</caption>
 				<TableHead>
 					<TableRow>
-						<TableCell padding="checkbox" />
+						<TableCell padding="checkbox">
+							<span className={appStyles.visuallyHidden}>Selection</span>
+						</TableCell>
 						<TableCell>Dessert (100g serving)</TableCell>
 						<TableCell align="right">Calories</TableCell>
 					</TableRow>
@@ -96,6 +99,6 @@ export default () => {
 					})}
 				</TableBody>
 			</Table>
-		</TableContainer>
+		</TableScroller>
 	);
 };

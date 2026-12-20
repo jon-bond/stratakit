@@ -20,6 +20,7 @@ import { svgProjectLarge } from "@stratakit/icons/project";
 import { svgSettingsLarge } from "@stratakit/icons/settings";
 import { svgSupportLarge } from "@stratakit/icons/support";
 import { Icon } from "@stratakit/mui";
+import { readSetting, writeSetting } from "../storage.ts";
 
 import styles from "./shell.module.css";
 
@@ -50,12 +51,12 @@ interface ShellProps {
 export function Shell(props: ShellProps) {
 	const { children, onIssues } = props;
 	const [expanded, setExpanded] = React.useState(() => {
-		const stored = localStorage.getItem(storageKey);
-		if (stored) return stored === "true";
+		const stored = readSetting(storageKey);
+		if (stored === "true" || stored === "false") return stored === "true";
 		return !matchMedia("(width < 60rem)").matches;
 	});
 	const toggle = () => {
-		localStorage.setItem(storageKey, String(!expanded));
+		writeSetting(storageKey, String(!expanded));
 		setExpanded(!expanded);
 	};
 	return (

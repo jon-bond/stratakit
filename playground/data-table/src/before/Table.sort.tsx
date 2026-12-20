@@ -7,10 +7,10 @@ import * as React from "react";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
-import TableContainer from "@mui/material/TableContainer";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import TableSortLabel from "@mui/material/TableSortLabel";
+import { TableScroller } from "../TableScroller.tsx";
 
 import appStyles from "../App.module.css";
 
@@ -35,6 +35,7 @@ const rows = [
 ];
 
 export default () => {
+	const captionId = React.useId();
 	const sortButtonDescriptionId = React.useId();
 
 	const [direction, setDirection] =
@@ -65,12 +66,14 @@ export default () => {
 	);
 
 	return (
-		<TableContainer>
+		<TableScroller labelledBy={captionId}>
 			<span hidden id={sortButtonDescriptionId}>
 				change sort
 			</span>
 			<Table>
-				<caption className={appStyles.tableCaption}>Dessert nutrition</caption>
+				<caption id={captionId} className={appStyles.tableCaption}>
+					Dessert nutrition
+				</caption>
 				<TableHead>
 					<TableRow>
 						<TableCell>Dessert (100g serving)</TableCell>
@@ -114,6 +117,6 @@ export default () => {
 					))}
 				</TableBody>
 			</Table>
-		</TableContainer>
+		</TableScroller>
 	);
 };

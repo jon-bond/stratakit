@@ -13,7 +13,6 @@ import ListItem from "@mui/material/ListItem";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
-import TableContainer from "@mui/material/TableContainer";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
@@ -25,6 +24,7 @@ import {
 	tableFeatures,
 	useTable,
 } from "@tanstack/react-table";
+import { TableScroller } from "../TableScroller.tsx";
 import { FieldChecklist, FilterPopover } from "./FilterPopover.tsx";
 
 import type { Clash } from "./clashes.ts";
@@ -73,7 +73,7 @@ export function ClashTable(props: ClashTableProps) {
 	});
 
 	return (
-		<TableContainer>
+		<TableScroller labelledBy={labelledBy}>
 			<Table aria-labelledby={labelledBy}>
 				<TableHead>
 					{table.getHeaderGroups().map((group) => (
@@ -122,7 +122,7 @@ export function ClashTable(props: ClashTableProps) {
 					))}
 				</TableBody>
 			</Table>
-		</TableContainer>
+		</TableScroller>
 	);
 }
 

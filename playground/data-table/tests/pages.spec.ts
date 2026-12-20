@@ -170,6 +170,57 @@ test("previous and next links step through a section's pages", async ({
 	await expect(page).toHaveURL(new RegExp(`${pages.at(-2)?.hash}$`));
 });
 
+test("the first Tab can bypass navigation without changing the route", async ({
+	page,
+}) => {
+	for (const hash of ["#/filters/bar", "#/collections"]) {
+		await page.goto(`/${hash}`);
+		await page.reload();
+		const skip = page.getByRole("link", { name: "Skip to main content" });
+		await expect(skip).toBeAttached();
+		await page.keyboard.press("Tab");
+		await expect(skip).toBeFocused();
+		await page.keyboard.press("Enter");
+		await expect(page.getByRole("main")).toBeFocused();
+		expect(new URL(page.url()).hash).toBe(hash);
+	}
+});
+
+test("the theme follows system changes until overridden and syncs across tabs", async ({
+	page,
+	context,
+}) => {
+	const other = await context.newPage();
+	for (const tab of [page, other]) {
+		await tab.emulateMedia({ colorScheme: "light" });
+		await tab.goto("/#/table");
+		await expect(tab.locator("html")).toHaveAttribute(
+			"data-color-scheme",
+			"light",
+		);
+	}
+	const html = page.locator("html");
+	const start = page.getByRole("link", { name: "Start", exact: true });
+	// No intermediate frames with light-theme text against the dark background.
+	await expect(start).toHaveCSS("transition-property", "background-color");
+	await expect(
+		page.getByRole("link", { name: "Data tables", exact: true }),
+	).toHaveCSS("transition-property", "background-color");
+	await page.emulateMedia({ colorScheme: "dark" });
+	await expect(html).toHaveAttribute("data-color-scheme", "dark");
+	await page.emulateMedia({ colorScheme: "light" });
+	await expect(html).toHaveAttribute("data-color-scheme", "light");
+	await other.getByRole("button", { name: "Switch to dark theme" }).click();
+	await expect(html).toHaveAttribute("data-color-scheme", "dark");
+	await page.emulateMedia({ colorScheme: "dark" });
+	await page.emulateMedia({ colorScheme: "light" });
+	await expect(html).toHaveAttribute("data-color-scheme", "dark");
+	await other.getByRole("button", { name: "Switch to light theme" }).click();
+	await expect(html).toHaveAttribute("data-color-scheme", "light");
+	await page.emulateMedia({ colorScheme: "dark" });
+	await expect(html).toHaveAttribute("data-color-scheme", "dark");
+});
+
 test("the top bar switches the theme and remembers it", async ({ page }) => {
 	await page.emulateMedia({ colorScheme: "light" });
 	await page.goto("/#/filters/bar");
@@ -181,6 +232,54 @@ test("the top bar switches the theme and remembers it", async ({ page }) => {
 	await expect(html).toHaveAttribute("data-color-scheme", "dark");
 	await page.getByRole("button", { name: "Switch to light theme" }).click();
 	await expect(html).toHaveAttribute("data-color-scheme", "light");
+});
+
+test("the index checks shared routes once and retries unavailable previews", async ({
+	page,
+}) => {
+	let checks = 0;
+	await page.route("**/", (route) => {
+		if (route.request().resourceType() !== "fetch") return route.continue();
+		checks++;
+		return route.fulfill({ status: checks === 1 ? 404 : 200 });
+	});
+	await page.goto("/playground");
+	await expect(page.locator('[data-state="down"]')).toHaveCount(5);
+	expect(checks).toBe(1);
+	await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+	await expect(page.locator('[data-state="up"]')).toHaveCount(5);
+	expect(checks).toBe(2);
+});
+
+test("Copy announces failure and can retry from the keyboard", async ({
+	page,
+}) => {
+	await page.goto("/playground");
+	const copy = page.getByRole("button", { name: "Copy" });
+	const status = page.getByRole("status");
+	await page.evaluate(() => {
+		Object.defineProperty(navigator, "clipboard", {
+			configurable: true,
+			value: {
+				writeText: async () => {
+					throw new DOMException("Denied");
+				},
+			},
+		});
+	});
+	await copy.press("Enter");
+	await expect(status).toContainText("Copy failed");
+	await expect(copy).toBeFocused();
+	const writes: string[] = [];
+	await page.exposeFunction("recordCopy", (text: string) => writes.push(text));
+	await page.evaluate(() => {
+		Object.defineProperty(navigator, "clipboard", {
+			value: { writeText: Reflect.get(window, "recordCopy") },
+		});
+	});
+	await copy.press("Enter");
+	await expect(status).toHaveText("Copied");
+	expect(writes).toEqual(["cd playground/data-table && pnpm dev"]);
 });
 
 test("the playground index links to each prototype and back", async ({
@@ -198,7 +297,10 @@ test("the playground index links to each prototype and back", async ({
 			page.getByRole("article").filter({ hasText: card }).first(),
 		).toHaveAttribute("data-state", "up");
 		await page.getByRole("link", { name: card, exact: true }).click();
-		await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
+		// The tracker hides its project suffix when its container is narrow.
+		await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName(
+			heading,
+		);
 		await page.getByRole("link", { name: "All prototypes" }).click();
 		await expect(page.getByRole("heading", { level: 1 })).toHaveText(
 			"Playground",
@@ -324,12 +426,7 @@ for (const mode of ["light", "dark", "forced"] as const) {
 							`${link} ${id} ×${nodes.length}: ${nodes[0].target}`,
 					),
 				)
-				.toEqual(
-					link === "Start"
-						? // StrataKit's own selection example has an empty checkbox header.
-							[expect.stringContaining("Start empty-table-header ×1")]
-						: [],
-				);
+				.toEqual([]);
 		}
 	});
 }
@@ -345,5 +442,12 @@ test("fits a phone-width screen without sideways page scrolling", async ({
 			() => document.documentElement.scrollWidth - innerWidth,
 		);
 		expect.soft(overflow, link).toBeLessThanOrEqual(0);
+		for (const table of await page.getByRole("table").all()) {
+			const box = table.locator("..");
+			if (await box.evaluate((el) => el.scrollWidth > el.clientWidth)) {
+				await expect(box).toHaveAttribute("tabindex", "0");
+				await expect(box).toHaveAccessibleName(/.+/);
+			}
+		}
 	}
 });
