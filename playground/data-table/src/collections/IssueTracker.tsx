@@ -105,7 +105,10 @@ export function IssueTracker() {
 	const preview = state.previewKey;
 	const setPreview = (key: string | null) => dispatch({ type: "preview", key });
 	const compact = useMediaQuery("(width < 76rem)");
-	const [showLocations, setShowLocations] = React.useState(!compact);
+	// Room for the navigation (15rem), Locations (17rem), Filters (20.5rem) and
+	// every table column (53rem). With less, Locations waits to be opened.
+	const roomy = useMediaQuery("(width >= 105.5rem)");
+	const [showLocations, setShowLocations] = React.useState(roomy);
 	const locationToggle = React.useRef<HTMLButtonElement>(null);
 	const [index, setIndex] = React.useState(0);
 	const query = inLocations ? state.texts.places.trim() : "";
@@ -138,8 +141,8 @@ export function IssueTracker() {
 		requestAnimationFrame(() => locationToggle.current?.focus());
 	};
 	React.useEffect(() => {
-		setShowLocations(!compact);
-	}, [compact]);
+		setShowLocations(roomy);
+	}, [roomy]);
 	const listRef = React.useRef<HTMLDivElement>(null);
 	const found = React.useMemo(() => findInProject(words.trim()), [words]);
 	const draft = useCollectionFilters({
@@ -221,6 +224,8 @@ export function IssueTracker() {
 			className={styles.workspace}
 			onKeyDown={(event) => {
 				if (event.key !== "Escape" || event.defaultPrevented) return;
+				// Escape never closes one side panel from inside the other.
+				const inFilters = (event.target as Element).closest("aside") !== null;
 				if (inProject) {
 					if (preview) setPreview(null);
 					else dispatch({ type: "back" });
@@ -228,8 +233,8 @@ export function IssueTracker() {
 				} else if (inLocations && text) {
 					setText("");
 					inputRef.current?.focus();
-				} else if (compact && showLocations) closeLocations();
-				else if (open && !views) close();
+				} else if (compact && showLocations && !inFilters) closeLocations();
+				else if (open && !views && !inLocations) close();
 			}}
 		>
 			<header className={styles.header}>
@@ -311,9 +316,15 @@ export function IssueTracker() {
 							}
 						}}
 					/>
+					{/* Always here, as a status that arrives with its text may not be read out. */}
+					<SettledStatus>
+						{active
+							? `${active.path}, ${index + 1} of ${locations.length}`
+							: query && "No matching locations"}
+					</SettledStatus>
 					{query && (
 						<div className={styles.locationMatches}>
-							<span role="status" aria-label={active?.path}>
+							<span>
 								{active ? `${index + 1} of ${locations.length}` : "No matches"}
 							</span>
 							{locations.length > 1 && (
