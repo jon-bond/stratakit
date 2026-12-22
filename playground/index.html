@@ -633,7 +633,7 @@
 			async function copyCommand() {
 				let message;
 				try {
-					await navigator.clipboard.writeText(command.innerText.trim());
+					await navigator.clipboard.writeText(command.textContent.trim());
 					message = "Copied";
 				} catch {
 					message = "Copy failed. Select and copy the command manually.";
