@@ -12,6 +12,20 @@
 	background-color: var(--stratakit-color-bg-page-depth);
 }
 
+.skipLink {
+	position: fixed;
+	z-index: 10;
+	inset-block-start: 0.5rem;
+	inset-inline-start: 0.5rem;
+	padding: var(--stratakit-space-300);
+	color: var(--stratakit-color-text-neutral-primary);
+	background-color: var(--stratakit-color-bg-page-base);
+
+	&:where(:not(:focus)) {
+		clip-path: inset(50%);
+	}
+}
+
 /* Both bars span the window; their content lines up with the page. */
 .topBars {
 	display: grid;
@@ -52,6 +66,12 @@
 	box-shadow: inset 0 -1px 0 var(--stratakit-color-border-neutral-muted);
 }
 
+/* Switch text with the page background so it stays legible during theme changes. */
+.sectionNav :where(a),
+.nav :where(a) {
+	transition-property: background-color;
+}
+
 /* StrataKit's fade leaves room for a scroll button, but MUI only adds them when the tabs overflow. */
 .sectionNavScroller:last-child {
 	mask-image: none;
@@ -62,7 +82,7 @@
 	margin-inline: auto;
 	padding: var(--stratakit-space-600) clamp(1rem, 4vw, 2.5rem);
 	padding-block-end: calc(var(--nav-size) + var(--stratakit-space-1000));
-	outline: none;
+	outline-offset: -2px;
 }
 
 .pageNav {

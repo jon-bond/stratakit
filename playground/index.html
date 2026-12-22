@@ -310,6 +310,8 @@
 
 			.copy {
 				flex-shrink: 0;
+				min-block-size: 24px;
+				min-inline-size: 24px;
 				padding: 0.125rem 0.5rem;
 				background-color: var(--bg-raised);
 				border: 1px solid var(--border-muted);
@@ -330,6 +332,11 @@
 			.copy:focus-visible {
 				outline: 2px solid var(--accent);
 				outline-offset: 1px;
+			}
+
+			.copyStatus {
+				font-size: 0.875rem;
+				min-block-size: 1lh;
 			}
 
 			/* "Add a prototype" tile --------------------------------------------- */
@@ -561,9 +568,12 @@
 						</ol>
 						<p>The prototypes above all run from one project:</p>
 						<div class="run">
-							<code>cd playground/data-table && pnpm dev</code>
-							<button class="copy" type="button" data-copy>Copy</button>
+							<code id="dev-command">cd playground/data-table && pnpm dev</code>
+							<button class="copy" type="button" command="--copy" commandfor="dev-command">
+								Copy
+							</button>
 						</div>
+						<p class="copyStatus" role="status"></p>
 					</section>
 				</li>
 			</ul>
@@ -581,14 +591,26 @@
 				}
 			}
 
-			// A `no-cors` request resolves when the dev server answers and rejects when the port is closed.
-			// Hosted prototypes share this page's origin, so a missing one can be told apart by its 404.
+			// Routes that differ only by hash share one server check, including on refocus.
+			const pending = new Map();
+			function available(href) {
+				const url = href.split("#")[0];
+				if (!pending.has(url)) {
+					const request = fetch(url, { mode: "no-cors", cache: "no-store" })
+						// Cross-origin dev servers return opaque responses. Same-origin 404s are visible.
+						.then(
+							(response) => response.type === "opaque" || response.ok,
+							() => false,
+						)
+						.finally(() => pending.delete(url));
+					pending.set(url, request);
+				}
+				return pending.get(url);
+			}
+
 			async function check(card) {
 				const url = card.querySelector(".cardLink").href;
-				const up = await fetch(url, { mode: "no-cors", cache: "no-store" }).then(
-					(response) => !hosted || response.ok,
-					() => false,
-				);
+				const up = await available(url);
 				const frame = card.querySelector("iframe");
 
 				card.dataset.state = up ? "up" : "down";
@@ -604,13 +626,33 @@
 				if (!document.hidden) checkAll();
 			});
 
-			document.addEventListener("click", async (event) => {
-				const button = event.target.closest("[data-copy]");
-				if (!button) return;
-				await navigator.clipboard.writeText(button.previousElementSibling.textContent);
-				button.textContent = "Copied";
-				setTimeout(() => (button.textContent = "Copy"), 1500);
-			});
+			const command = document.getElementById("dev-command");
+			const copyStatus = document.querySelector(".copyStatus");
+			let clearStatus;
+			let lastMessage = "";
+			async function copyCommand() {
+				let message;
+				try {
+					await navigator.clipboard.writeText(command.textContent.trim());
+					message = "Copied";
+				} catch {
+					message = "Copy failed. Select and copy the command manually.";
+				}
+				// Make repeated results distinct for screen readers.
+				if (lastMessage === message) message += "\u00a0";
+				lastMessage = message;
+				copyStatus.textContent = message;
+				clearTimeout(clearStatus);
+				clearStatus = setTimeout(() => (copyStatus.textContent = ""), 4000);
+			}
+
+			if ("CommandEvent" in window) {
+				command.addEventListener("command", (event) => {
+					if (event.command === "--copy") copyCommand();
+				});
+			} else {
+				document.querySelector(".copy").addEventListener("click", copyCommand);
+			}
 		</script>
 		<!--
 			Rebind feedback widget. This page has no build step, so the data-table dev server and the

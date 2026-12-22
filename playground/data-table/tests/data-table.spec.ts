@@ -76,6 +76,23 @@ test("expands and collapses from the keyboard, keeping focus", async ({
 	await expect(page.getByRole("status")).toHaveText("3 rows selected");
 });
 
+test("only an overflowing table adds a keyboard stop for sideways scrolling", async ({
+	page,
+}) => {
+	const box = page.getByRole("table").locator("..");
+	await expect(box).not.toHaveAttribute("tabindex", "0");
+	await page.setViewportSize({ width: 320, height: 640 });
+	await expect(box).toHaveAttribute("tabindex", "0");
+	await page.getByRole("button", { name: "Sort", exact: true }).press("Tab");
+	await expect(box).toBeFocused();
+	await page.keyboard.press("ArrowRight");
+	await expect
+		.poll(() => box.evaluate((el) => el.scrollLeft))
+		.toBeGreaterThan(0);
+	await page.setViewportSize({ width: 1380, height: 720 });
+	await expect(box).not.toHaveAttribute("tabindex", "0");
+});
+
 test("tabs through checkbox and expander, with no stop on leaf rows", async ({
 	page,
 }) => {

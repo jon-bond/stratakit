@@ -16,6 +16,7 @@ import { svgSave } from "@stratakit/icons/save";
 import { svgSorting } from "@stratakit/icons/sorting";
 import { svgUndo } from "@stratakit/icons/undo";
 import { Icon } from "@stratakit/mui";
+import { readSetting, writeSetting } from "../storage.ts";
 import { column, columns, defaultOrder, initialView } from "./model.ts";
 
 import type { Column, Order, View } from "./model.ts";
@@ -160,11 +161,45 @@ interface SavedView {
 	view: View;
 }
 
+function isSavedView(item: Partial<SavedView> | null): item is SavedView {
+	const view = item?.view;
+	return (
+		typeof item?.name === "string" &&
+		typeof view?.search === "string" &&
+		Array.isArray(view.hidden) &&
+		view.hidden.every((id) => columns.some((column) => column.id === id)) &&
+		Array.isArray(view.order) &&
+		view.order.length > 0 &&
+		view.order.every(
+			(sort) =>
+				typeof sort?.desc === "boolean" &&
+				columns.some((column) => column.id === sort.id),
+		) &&
+		view.conditions !== null &&
+		typeof view.conditions === "object" &&
+		!Array.isArray(view.conditions) &&
+		Object.values(view.conditions).every(
+			(values) =>
+				Array.isArray(values) &&
+				values.every((value) => typeof value === "string"),
+		)
+	);
+}
+
 function readViews(): SavedView[] {
-	const stored = localStorage.getItem(storageKey);
-	return stored
-		? JSON.parse(stored)
-		: [{ name: "Closed by impact", view: initialView }];
+	const stored = readSetting(storageKey);
+	if (stored) {
+		try {
+			const parsed: unknown = JSON.parse(stored);
+			if (Array.isArray(parsed)) {
+				const views = parsed.filter(isSavedView);
+				if (views.length) return views;
+			}
+		} catch {
+			// Leave unreadable storage untouched until the user saves a view.
+		}
+	}
+	return [{ name: "Closed by impact", view: initialView }];
 }
 
 /** A saved view restores the table settings while leaving the place and layout alone. */
@@ -174,18 +209,23 @@ export function SavedViews(props: SavedViewsProps) {
 	const [selected, setSelected] = React.useState(0);
 	const [naming, setNaming] = React.useState(false);
 	const [name, setName] = React.useState("");
+	const [saveFailed, setSaveFailed] = React.useState(false);
 	const active = views[selected];
 	const modified = JSON.stringify(active.view) !== JSON.stringify(current);
 	const duplicate = views.some(
 		(item) => item.name.toLowerCase() === name.trim().toLowerCase(),
 	);
 	const close = () => {
+		setSaveFailed(false);
 		setNaming(false);
 		setName("");
 		onClose();
 	};
 	const save = (next: SavedView[], index: number) => {
-		localStorage.setItem(storageKey, JSON.stringify(next));
+		if (!writeSetting(storageKey, JSON.stringify(next))) {
+			setSaveFailed(true);
+			return;
+		}
 		setViews(next);
 		setSelected(index);
 		close();
@@ -196,6 +236,11 @@ export function SavedViews(props: SavedViewsProps) {
 			anchor={anchor}
 			onClose={close}
 		>
+			{saveFailed && (
+				<p role="alert">
+					Couldn’t save this view. Check browser storage and try again.
+				</p>
+			)}
 			{create || naming ? (
 				<form
 					className={styles.dates}

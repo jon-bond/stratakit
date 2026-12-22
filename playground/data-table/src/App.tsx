@@ -154,7 +154,7 @@ export default function App(props: AppProps) {
 				</div>
 				<SectionNav section={section} current={page.hash} />
 			</header>
-			<main ref={mainRef} tabIndex={-1} className={styles.page}>
+			<main id="main" ref={mainRef} tabIndex={-1} className={styles.page}>
 				<page.Page key={page.hash} />
 				<PageNav section={section} current={page.hash} />
 			</main>

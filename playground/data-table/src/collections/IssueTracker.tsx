@@ -221,6 +221,8 @@ export function IssueTracker() {
 
 	const workspace = (
 		<main
+			id="main"
+			tabIndex={-1}
 			className={styles.workspace}
 			onKeyDown={(event) => {
 				if (event.key !== "Escape" || event.defaultPrevented) return;

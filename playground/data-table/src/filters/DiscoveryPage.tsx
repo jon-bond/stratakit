@@ -8,11 +8,11 @@ import * as React from "react";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
-import TableContainer from "@mui/material/TableContainer";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
 import { PageHeader, Question } from "../pages.tsx";
+import { TableScroller } from "../TableScroller.tsx";
 
 import appStyles from "../App.module.css";
 import styles from "./filters.module.css";
@@ -177,7 +177,7 @@ export function DiscoveryPage() {
 				text="Each tool filters in its own way, so the filters sit outside the table. This comes from their public documentation, read in December 2026."
 			>
 				<div className={appStyles.frame}>
-					<TableContainer>
+					<TableScroller labelledBy={toolsId}>
 						<Table aria-labelledby={toolsId}>
 							<caption id={toolsId} className={appStyles.visuallyHidden}>
 								What existing tools do
@@ -199,7 +199,7 @@ export function DiscoveryPage() {
 								))}
 							</TableBody>
 						</Table>
-					</TableContainer>
+					</TableScroller>
 				</div>
 			</Question>
 
@@ -255,7 +255,7 @@ export function DiscoveryPage() {
 				text="These are design proposals. The last column says where to try each one."
 			>
 				<div className={appStyles.frame}>
-					<TableContainer>
+					<TableScroller labelledBy={rulesId}>
 						<Table aria-labelledby={rulesId}>
 							<caption id={rulesId} className={appStyles.visuallyHidden}>
 								Rules the prototypes follow
@@ -279,7 +279,7 @@ export function DiscoveryPage() {
 								))}
 							</TableBody>
 						</Table>
-					</TableContainer>
+					</TableScroller>
 				</div>
 			</Question>
 
@@ -331,7 +331,7 @@ function ScreenGroup(props: (typeof screenGroups)[number]) {
 			>
 				{title}
 			</Typography>
-			<TableContainer>
+			<TableScroller labelledBy={titleId}>
 				<Table aria-labelledby={titleId}>
 					<TableHead className={appStyles.visuallyHidden}>
 						<TableRow>
@@ -363,7 +363,7 @@ function ScreenGroup(props: (typeof screenGroups)[number]) {
 						))}
 					</TableBody>
 				</Table>
-			</TableContainer>
+			</TableScroller>
 		</div>
 	);
 }
