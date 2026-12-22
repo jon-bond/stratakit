@@ -188,6 +188,7 @@ test("locations scope the results independently of issue filters", async ({
 	await page.goto("/#/collections");
 	const panel = page.getByRole("navigation", { name: "Locations" });
 	const north = panel.getByRole("button", { name: /^North span \/ Deck/ });
+	await button(page, "Show locations").click();
 	await expect(north).toContainText("1");
 	await button(page, "Collapse North span").click();
 	await expect(north).toBeHidden();
@@ -214,6 +215,7 @@ test("finding a deck highlights both locations without replacing the issue searc
 }) => {
 	await page.goto("/#/collections");
 	await page.getByLabel("Search issues").fill("deck");
+	await button(page, "Show locations").click();
 	await button(page, "Collapse South span").click();
 	const target = page.getByLabel("Search target");
 	await expect(target).toHaveValue("Locations");
@@ -302,6 +304,73 @@ test("the Issues workspace owns the Locations drawer and search follows the acti
 		accent,
 	);
 });
+
+test("Escape leaves the side panel that isn't in use alone", async ({
+	page,
+}) => {
+	const locations = page.getByRole("navigation", { name: "Locations" });
+	const filters = page.getByRole("complementary", { name: "Filters" });
+
+	// Locations above the table, beside nothing.
+	await page.setViewportSize({ width: 1100, height: 800 });
+	await page.goto("/#/collections");
+	await button(page, "Show locations").click();
+	await filters.getByRole("checkbox").first().focus();
+	await page.keyboard.press("Escape");
+	await expect(filters).toBeHidden();
+	await expect(locations).toBeVisible();
+	await expect(button(page, "Filters 1")).toBeFocused();
+	await page.getByLabel("Search target").selectOption("Locations");
+	await page.keyboard.press("Escape");
+	await expect(locations).toBeHidden();
+	await expect(button(page, "Show locations")).toBeFocused();
+
+	// Both beside the table.
+	await page.setViewportSize({ width: 1728, height: 901 });
+	await page.reload();
+	await page.getByLabel("Search target").selectOption("Locations");
+	const find = page.getByLabel("Find a location");
+	await find.fill("deck");
+	await find.press("Escape");
+	await expect(find).toHaveValue("");
+	await find.press("Escape");
+	await expect(find).toBeFocused();
+	await expect(filters).toBeVisible();
+	await expect(locations).toBeVisible();
+});
+
+test("the matched location is read out by its full path", async ({ page }) => {
+	await page.goto("/#/collections");
+	await page.getByLabel("Search target").selectOption("Locations");
+	// Beside the table's own status, and there before it has anything to say.
+	const status = page.getByRole("status").filter({ hasNotText: "issues" });
+	await expect(status).toHaveText("");
+	const find = page.getByLabel("Find a location");
+	await find.fill("deck");
+	await expect(status).toHaveText("North span / Deck, 1 of 2");
+	await find.press("ArrowDown");
+	await expect(status).toHaveText("South span / Deck, 2 of 2");
+	await find.fill("harbour");
+	await expect(status).toHaveText("No matching locations");
+});
+
+for (const width of [1536, 1688]) {
+	test(`every column fits when the page opens at ${width}px`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width, height: 864 });
+		await page.goto("/#/collections");
+		await expect(rows(page)).toHaveCount(6);
+		await expect(
+			page.getByRole("navigation", { name: "Locations" }),
+		).toBeVisible({ visible: width === 1688 });
+		expect(
+			await page
+				.getByRole("region", { name: "Issue results" })
+				.evaluate((el) => el.scrollWidth - el.clientWidth),
+		).toBe(0);
+	});
+}
 
 test("the grid shows a read-only badge for every issue status", async ({
 	page,
